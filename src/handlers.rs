@@ -2,7 +2,7 @@ use actix_web::{web, HttpResponse};
 
 use uuid::Uuid;
 use serde_json::json;
-use crate::user::User;pub async fn create_item(item: web::Json<User>) -> HttpResponse {
+use crate::user::User;pub async fn create_user(item: web::Json<User>) -> HttpResponse {
     HttpResponse::Ok().json(item.into_inner())
 }pub async fn get_users() -> HttpResponse {
     let items = vec![
