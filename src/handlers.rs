@@ -5,36 +5,25 @@ use serde_json::json;
 use crate::datastore::DataBase;
 use crate::user::User;
 
-pub async fn create_user(user: web::Json<User>, db:DataBase) -> HttpResponse {
+pub async fn create_user(user: web::Json<User>, db: web::Data<DataBase>) -> HttpResponse {
 
-    let mut store = db.lock().await;
     let mut new_user = user.into_inner();
 
     // Check if user already exists
-    for curr_user in (store.user_store.lock().await.iter()) {
+    for curr_user in (db.user_store.lock().await.iter()) {
         if curr_user.name == new_user.name {
             HttpResponse::Conflict().json(json!({ "error": "User already exists" }));
         }
     }
     // Add user to store
     new_user.id = Uuid::new_v4();
-    store.user_store.lock().await.push(new_user.clone());
+    db.user_store.lock().await.push(new_user.clone());
     
     HttpResponse::Created().json(new_user)
 }
 
-pub async fn get_users() -> HttpResponse {
-    let items = vec![
-        User {
-            id: Uuid::new_v4(),
-            name: String::from("Item 1"),
-        },
-        User {
-            id: Uuid::new_v4(),
-            name: String::from("Item 2"),
-        },
-    ];
-    HttpResponse::Ok().json(items)
+pub async fn get_users(db: web::Data<DataBase>) -> HttpResponse {
+    HttpResponse::Ok().json(db.user_store.lock().await.clone())
 }
 
 pub async fn get_user(item_id: web::Path<Uuid>) -> HttpResponse {
