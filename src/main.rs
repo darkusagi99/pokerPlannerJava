@@ -15,11 +15,13 @@ async fn hello() -> impl Responder {
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
 
+    let db = datastore::init_db();
+
     HttpServer::new(|| {
         App::new()
             .service(
                 web::scope("/api")
-                    .route("/items", web::post().to(handlers::create_user))
+                   // .route("/items", web::post().to(handlers::create_user(User , db)))
                     .route("/items", web::get().to(handlers::get_users))
                     .route("/items/{id}", web::get().to(handlers::get_user))
                     .route("/items/{id}", web::put().to(handlers::update_user))

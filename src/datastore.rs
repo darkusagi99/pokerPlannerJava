@@ -1,6 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc};
 use crate::room::Room;
 use crate::user::User;
+use tokio::sync::Mutex;
 
 pub struct DataStore {
     pub user_store: Arc<Mutex<Vec< User >>>,
