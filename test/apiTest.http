@@ -1,11 +1,23 @@
+@baseUrl = http://localhost:8080
+
 ### Get all the users API
-GET http://localhost:8080/api/users
+GET {{baseUrl}}/api/users
 
 ### Add an user
-POST http://localhost:8080/api/users
+POST {{baseUrl}}/api/users
 Content-Type: application/json
 Accept: application/json
 
-{
-  "name": "Alice"
-}
+"Bob"
+
+> {%
+// Save the newly created user's id for later requests
+client.test("Store created user id", function() {
+  if (response.status === 201 && response.body && response.body.id) {
+    client.global.set("userId", response.body.id);
+  }
+});
+%}
+
+### Get a specific user data (uses id from the previous POST response)
+GET {{baseUrl}}/api/users/{{userId}}
