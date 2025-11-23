@@ -23,11 +23,7 @@ async fn main() -> std::io::Result<()> {
             .service(
                 web::scope("/api")
                     .route("/users", web::get().to(handlers::get_users))
-            )
-            .service(
-                web::scope("/api")
                     .route("/users", web::post().to(handlers::create_user))
-                    .route("/users", web::get().to(handlers::get_users))
                     .route("/users/{id}", web::get().to(handlers::get_user))
                     .route("/users/{id}", web::put().to(handlers::update_user))
                     .route("/users/{id}", web::delete().to(handlers::delete_user))

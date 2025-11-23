@@ -1,0 +1,11 @@
+### Get all the users API
+GET http://localhost:8080/api/users
+
+### Add an user
+POST http://localhost:8080/api/users
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Alice"
+}
