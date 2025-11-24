@@ -1,0 +1,77 @@
+use actix_web::{web, HttpResponse};
+
+use crate::datastore::DataBase;
+use crate::room::Room;
+use serde_json::json;
+use uuid::Uuid;
+
+pub async fn get_rooms(db: web::Data<DataBase>) -> HttpResponse {
+    HttpResponse::Ok().json(db.room_store.lock().await.clone())
+}
+pub async fn create_room(name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
+    let name = name.into_inner();
+
+    // Work with the user store under a single lock
+    let mut store = db.room_store.lock().await;
+
+    // Check if user already exists
+    if store.iter().any(|u| u.name == name) {
+        return HttpResponse::Conflict().json(json!({ "error": "Room with the same name already exists" }));
+    }
+
+    // Create and add user to store
+    let new_room = Room {
+        id: Uuid::new_v4(),
+        name,
+        visible: false,
+        votes: vec![],
+    };
+    store.push(new_room.clone());
+
+    HttpResponse::Created().json(new_room)
+}
+
+pub async fn get_room(room_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
+    let id = *room_id;
+    let store = db.room_store.lock().await;
+    if let Some(user) = store.iter().find(|u| u.id == id).cloned() {
+        HttpResponse::Ok().json(user)
+    } else {
+        HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
+    }
+}
+
+pub async fn update_room(room_id: web::Path<Uuid>, new_name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
+    let new_name = new_name.into_inner();
+    let id = *room_id;
+
+    // Work with the user store under a single mutable lock
+    let mut store = db.room_store.lock().await;
+
+    // Check if desired name already exists for another user
+    if store.iter().any(|u| u.name == new_name) {
+        return HttpResponse::Conflict().json(json!({ "error": "Room with the same name already exists" }));
+    }
+
+    // Find the user by id and update in place
+    if let Some(room) = store.iter_mut().find(|u| u.id == id) {
+        room.name = new_name;
+        return HttpResponse::Ok().json(room.clone());
+    }
+
+    // If user not found
+    HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
+}
+
+pub async fn delete_room(room_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
+    let id = *room_id;
+
+    // Acquire a mutable lock and remove the user if present
+    let mut store = db.room_store.lock().await;
+    if let Some(pos) = store.iter().position(|u| u.id == id) {
+        store.remove(pos);
+        HttpResponse::Ok().json(json!({ "deleted": id.to_string() }))
+    } else {
+        HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
+    }
+}

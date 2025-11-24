@@ -6,7 +6,6 @@ use crate::vote::Vote;
 pub struct Room {
     pub id: Uuid,
     pub name: String,
-    pub description: String,
     pub visible: bool,
     pub votes : Vec<Vote>
 }

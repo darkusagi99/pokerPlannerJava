@@ -1,0 +1,33 @@
+@baseUrl = http://localhost:8080
+
+### Get all the users API
+GET {{baseUrl}}/api/room
+
+### Add an user
+POST {{baseUrl}}/api/room
+Content-Type: application/json
+Accept: application/json
+
+"Room1"
+
+> {%
+// Save the newly created user's id for later requests
+client.test("Store created room id", function() {
+  if (response.status === 201 && response.body && response.body.id) {
+    client.global.set("roomId", response.body.id);
+  }
+});
+%}
+
+### Get a specific user data (uses id from the previous POST response)
+GET {{baseUrl}}/api/room/{{roomId}}
+
+### Update the user name
+PUT {{baseUrl}}/api/room/{{roomId}}
+Content-Type: application/json
+Accept: application/json
+
+"Room updated"
+
+### Delete the user
+DELETE {{baseUrl}}/api/room/{{roomId}}
