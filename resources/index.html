@@ -14,6 +14,21 @@
     </style>
 </head>
 <body>
+<div>
+    <h1>Poker Planner</h1>
+</div>
+<div style="margin: 1rem 0;">
+    <label for="roomName">Create room:</label>
+    <input id="roomName" type="text" placeholder="Room name" />
+    <button id="createRoomBtn" type="button">Create</button>
+    <span id="createRoomMsg" style="margin-left: .5rem;"></span>
+</div>
+<div style="margin: 1rem 0;">
+    <h2 style="margin: .25rem 0;">Rooms</h2>
+    <div id="roomListMsg" class="muted" style="margin: .25rem 0;">Loading rooms…</div>
+    <ul id="roomList" style="padding-left: 1.25rem; margin: .25rem 0;"></ul>
+    <!-- Future: add join/open buttons per room -->
+  </div>
 <div class="wrap">
     <div class="card">
         <h1>Poker Planner API</h1>
@@ -24,5 +39,104 @@
         </ul>
     </div>
 </div>
+<script>
+    (function () {
+        const input = document.getElementById('roomName');
+        const btn = document.getElementById('createRoomBtn');
+        const msg = document.getElementById('createRoomMsg');
+        const list = document.getElementById('roomList');
+        const listMsg = document.getElementById('roomListMsg');
+
+        function renderRooms(rooms) {
+            // Clear current list
+            list.innerHTML = '';
+            if (!Array.isArray(rooms) || rooms.length === 0) {
+                listMsg.style.color = '';
+                listMsg.textContent = 'No rooms yet. Create the first one!';
+                return;
+            }
+            listMsg.textContent = '';
+            for (const r of rooms) {
+                const li = document.createElement('li');
+                const name = r && r.name ? r.name : '(unnamed)';
+                const id = r && r.id ? r.id : '';
+                const votesCount = Array.isArray(r?.votes) ? r.votes.length : 0;
+                li.textContent = `${name}` + (id ? ` [${id}]` : '') + ` — votes: ${votesCount}`;
+                list.appendChild(li);
+            }
+        }
+
+        async function loadRooms() {
+            listMsg.style.color = '';
+            listMsg.textContent = 'Loading rooms…';
+            try {
+                const res = await fetch('/api/room');
+                const text = await res.text();
+                let data = null;
+                try { data = text ? JSON.parse(text) : null; } catch (_) {}
+                if (res.ok) {
+                    renderRooms(data || []);
+                } else {
+                    listMsg.style.color = '#ef4444';
+                    const err = data && data.error ? data.error : `Failed to load rooms (status ${res.status})`;
+                    listMsg.textContent = err;
+                    list.innerHTML = '';
+                }
+            } catch (e) {
+                listMsg.style.color = '#ef4444';
+                listMsg.textContent = 'Network error while loading rooms';
+                list.innerHTML = '';
+            }
+        }
+
+        async function createRoom() {
+            msg.textContent = '';
+            const name = (input.value || '').trim();
+            if (!name) {
+                msg.style.color = '#ef4444';
+                msg.textContent = 'Please enter a room name';
+                return;
+            }
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/room', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(name)
+                });
+                const text = await res.text();
+                let data = null;
+                try { data = text ? JSON.parse(text) : null; } catch (_) {}
+
+                if (res.status === 201) {
+                    msg.style.color = '#22c55e';
+                    msg.textContent = 'Room created' + (data && data.name ? `: ${data.name}` : '');
+                    input.value = '';
+                    // Refresh room list
+                    loadRooms();
+                } else if (res.status === 409) {
+                    msg.style.color = '#ef4444';
+                    const err = data && data.error ? data.error : 'Room already exists';
+                    msg.textContent = err;
+                } else {
+                    msg.style.color = '#ef4444';
+                    msg.textContent = 'Failed to create room' + (data && data.error ? `: ${data.error}` : '');
+                }
+            } catch (e) {
+                msg.style.color = '#ef4444';
+                msg.textContent = 'Network error while creating room';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        btn.addEventListener('click', createRoom);
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') createRoom();
+        });
+        // Initial load
+        loadRooms();
+    })();
+  </script>
 </body>
 </html>
