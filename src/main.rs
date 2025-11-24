@@ -5,7 +5,22 @@ mod datastore;
 mod user_handlers;
 mod room_handlers;
 
-use actix_web::{web, App, HttpServer, Responder};
+use actix_web::{web, App, HttpResponse, HttpServer, Responder};
+
+// Homepage handler to serve resources/index.html
+async fn index() -> impl Responder {
+    match std::fs::read_to_string("resources/index.html") {
+        Ok(contents) => HttpResponse::Ok()
+            .content_type("text/html; charset=utf-8")
+            .body(contents),
+        Err(err) => {
+            eprintln!("Failed to read resources/index.html: {err}");
+            HttpResponse::InternalServerError()
+                .content_type("text/plain; charset=utf-8")
+                .body("index.html not found. Place it under resources/index.html")
+        }
+    }
+}
 
 // Main of application
 #[actix_web::main]
@@ -16,6 +31,8 @@ async fn main() -> std::io::Result<()> {
     HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(db.clone()))
+            // Serve a simple HTTP page at the root
+            .route("/", web::get().to(index))
             .service(
                 web::scope("/api")
                     // Users routes
