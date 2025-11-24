@@ -30,8 +30,8 @@ pub async fn get_users(db: web::Data<DataBase>) -> HttpResponse {
     HttpResponse::Ok().json(db.user_store.lock().await.clone())
 }
 
-pub async fn get_user(item_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
-    let id = *item_id;
+pub async fn get_user(user_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
+    let id = *user_id;
     let store = db.user_store.lock().await;
     if let Some(user) = store.iter().find(|u| u.id == id).cloned() {
         HttpResponse::Ok().json(user)
@@ -40,12 +40,37 @@ pub async fn get_user(item_id: web::Path<Uuid>, db: web::Data<DataBase>) -> Http
     }
 }
 
-pub async fn update_user(item_id: web::Path<Uuid>, item: web::Json<User>) -> HttpResponse {
-    let mut updated_item = item.into_inner();
-    updated_item.id = *item_id;
-    HttpResponse::Ok().json(updated_item)
+pub async fn update_user(user_id: web::Path<Uuid>, new_name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
+    let new_name = new_name.into_inner();
+    let id = *user_id;
+
+    // Work with the user store under a single mutable lock
+    let mut store = db.user_store.lock().await;
+
+    // Check if desired name already exists for another user
+    if store.iter().any(|u| u.name == new_name) {
+        return HttpResponse::Conflict().json(json!({ "error": "User already exists" }));
+    }
+
+    // Find the user by id and update in place
+    if let Some(user) = store.iter_mut().find(|u| u.id == id) {
+        user.name = new_name;
+        return HttpResponse::Ok().json(user.clone());
+    }
+
+    // If user not found
+    HttpResponse::NotFound().json(json!({ "error": "User not found" }))
 }
 
-pub async fn delete_user(item_id: web::Path<Uuid>) -> HttpResponse {
-    HttpResponse::Ok().json(json!({ "deleted": item_id.to_string() }))
+pub async fn delete_user(user_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
+    let id = *user_id;
+
+    // Acquire a mutable lock and remove the user if present
+    let mut store = db.user_store.lock().await;
+    if let Some(pos) = store.iter().position(|u| u.id == id) {
+        store.remove(pos);
+        HttpResponse::Ok().json(json!({ "deleted": id.to_string() }))
+    } else {
+        HttpResponse::NotFound().json(json!({ "error": "User not found" }))
+    }
 }

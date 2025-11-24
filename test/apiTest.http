@@ -8,7 +8,7 @@ POST {{baseUrl}}/api/users
 Content-Type: application/json
 Accept: application/json
 
-"Bob"
+"Alice"
 
 > {%
 // Save the newly created user's id for later requests
@@ -21,3 +21,13 @@ client.test("Store created user id", function() {
 
 ### Get a specific user data (uses id from the previous POST response)
 GET {{baseUrl}}/api/users/{{userId}}
+
+### Update the user name
+PUT {{baseUrl}}/api/users/{{userId}}
+Content-Type: application/json
+Accept: application/json
+
+"Annie"
+
+### Delete the user
+DELETE {{baseUrl}}/api/users/{{userId}}
