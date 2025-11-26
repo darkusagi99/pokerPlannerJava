@@ -12,6 +12,14 @@
         .header{display:flex;align-items:center;gap:.75rem}
         .pill{border:1px solid #334155;border-radius:999px;padding:.25rem .5rem;background:#111827}
     </style>
+    <style>
+        /* Cards presentation */
+        .cards-wrap{margin:1rem 0}
+        .cards-grid{display:flex;flex-wrap:wrap;gap:.5rem}
+        .card-chip{display:inline-flex;align-items:center;justify-content:center;padding:.5rem .75rem;border:1px solid #334155;border-radius:.5rem;background:#111827;color:#e2e8f0;min-width:3rem}
+        .card-chip[data-special="true"]{opacity:.9}
+        .cards-msg{margin:.25rem 0}
+    </style>
     <link rel="icon" href="data:," />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="Rooms list for Poker Planner" />
@@ -26,18 +34,20 @@
         <span class="pill"><a href="/">Home</a></span>
     </div>
 
-    <p class="muted" style="margin:.25rem 0">Browse existing rooms available on this server.</p>
+    <div id="cardsSection" class="cards-wrap">
+        <h2 style="margin:.25rem 0">Poker cards</h2>
+        <div id="cardsMsg" class="muted cards-msg">Loading cards…</div>
+        <div id="cardsGrid" class="cards-grid" aria-live="polite"></div>
+    </div>
 
-    <div id="roomListMsg" class="muted" style="margin:.5rem 0">Loading rooms…</div>
-    <ul id="roomList" style="margin:.25rem 0"></ul>
-
-    <p class="muted" style="margin-top:1.5rem">API: <a href="/api/room">GET /api/room</a></p>
 </div>
 
 <script>
     (function () {
         const list = document.getElementById('roomList');
         const listMsg = document.getElementById('roomListMsg');
+        const cardsGrid = document.getElementById('cardsGrid');
+        const cardsMsg = document.getElementById('cardsMsg');
 
         function renderRooms(rooms) {
             list.innerHTML = '';
@@ -80,7 +90,52 @@
             }
         }
 
+        function renderCards(cards) {
+            cardsGrid.innerHTML = '';
+            if (!Array.isArray(cards) || cards.length === 0) {
+                cardsMsg.style.color = '';
+                cardsMsg.textContent = 'No cards available.';
+                return;
+            }
+            cardsMsg.textContent = '';
+            for (const c of cards) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'card-chip';
+                chip.textContent = c && c.label ? String(c.label) : '?';
+                chip.setAttribute('data-id', c && c.id ? String(c.id) : '');
+                const isSpecial = typeof c?.value === 'number' && c.value < 0;
+                chip.dataset.special = String(isSpecial);
+                // For now, only display — no interaction required by the issue
+                cardsGrid.appendChild(chip);
+            }
+        }
+
+        async function loadCards() {
+            cardsMsg.style.color = '';
+            cardsMsg.textContent = 'Loading cards…';
+            try {
+                const res = await fetch('/api/cards');
+                const text = await res.text();
+                let data = null;
+                try { data = text ? JSON.parse(text) : null; } catch (_) {}
+                if (res.ok) {
+                    renderCards(data || []);
+                } else {
+                    cardsMsg.style.color = '#ef4444';
+                    const err = data && data.error ? data.error : `Failed to load cards (status ${res.status})`;
+                    cardsMsg.textContent = err;
+                    cardsGrid.innerHTML = '';
+                }
+            } catch (e) {
+                cardsMsg.style.color = '#ef4444';
+                cardsMsg.textContent = 'Network error while loading cards';
+                cardsGrid.innerHTML = '';
+            }
+        }
+
         loadRooms();
+        loadCards();
     })();
 </script>
 </body>
