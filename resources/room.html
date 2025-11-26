@@ -229,9 +229,12 @@
                 chip.className = 'card-chip';
                 chip.textContent = c && c.label ? String(c.label) : '?';
                 chip.setAttribute('data-id', c && c.id ? String(c.id) : '');
-                const isSpecial = typeof c?.value === 'number' && c.value < 0;
+                const value = typeof c?.value === 'number' ? c.value : NaN;
+                const isSpecial = typeof value === 'number' && value < 0;
                 chip.dataset.special = String(isSpecial);
-                // For now, only display — no interaction required by the issue
+                chip.addEventListener('click', async () => {
+                    await sendVote(value, chip);
+                });
                 cardsGrid.appendChild(chip);
             }
         }
@@ -256,6 +259,64 @@
                 cardsMsg.style.color = '#ef4444';
                 cardsMsg.textContent = 'Network error while loading cards';
                 cardsGrid.innerHTML = '';
+            }
+        }
+
+        async function sendVote(value, chipEl) {
+            // Validate user
+            const user = getUser();
+            if (!user || !user.id) {
+                cardsMsg.style.color = '#ef4444';
+                cardsMsg.textContent = 'Please login before voting.';
+                return;
+            }
+            // Validate room id
+            const roomId = getRoomIdFromPath();
+            if (!roomId) {
+                cardsMsg.style.color = '#ef4444';
+                cardsMsg.textContent = 'No room id in URL. Open /room/{id}.';
+                return;
+            }
+
+            // Disable all chips during request
+            const chips = Array.from(cardsGrid.querySelectorAll('button.card-chip'));
+            chips.forEach(b => b.disabled = true);
+            cardsMsg.style.color = '';
+            cardsMsg.textContent = 'Sending vote…';
+
+            try {
+                const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/vote`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ voter_uuid: String(user.id), value: Number(value) })
+                });
+                const text = await res.text();
+                let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) {}
+                if (res.status === 201 || res.status === 200) {
+                    cardsMsg.style.color = '#22c55e';
+                    cardsMsg.textContent = 'Vote saved';
+                    // Mark selected chip for UX
+                    chips.forEach(b => b.classList.remove('is-selected'));
+                    if (chipEl) chipEl.classList.add('is-selected');
+                    // Refresh votes list
+                    await loadVotes();
+                } else {
+                    cardsMsg.style.color = '#ef4444';
+                    cardsMsg.textContent = (data && data.error) ? data.error : `Failed to send vote (status ${res.status})`;
+                }
+            } catch (e) {
+                cardsMsg.style.color = '#ef4444';
+                cardsMsg.textContent = 'Network error while sending vote';
+            } finally {
+                chips.forEach(b => b.disabled = false);
+                // Clear success message after short delay to keep UI clean
+                if (cardsMsg.style.color === 'rgb(34, 197, 94)' || cardsMsg.style.color === '#22c55e') {
+                    setTimeout(() => {
+                        if (cardsMsg.textContent === 'Vote saved') {
+                            cardsMsg.textContent = '';
+                        }
+                    }, 1200);
+                }
             }
         }
 
