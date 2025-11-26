@@ -8,8 +8,22 @@ mod room_handlers;
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 
 // Homepage handler to serve resources/index.html
-async fn index() -> impl Responder {
+async fn index_page() -> impl Responder {
     match std::fs::read_to_string("resources/index.html") {
+        Ok(contents) => HttpResponse::Ok()
+            .content_type("text/html; charset=utf-8")
+            .body(contents),
+        Err(err) => {
+            eprintln!("Failed to read resources/index.html: {err}");
+            HttpResponse::InternalServerError()
+                .content_type("text/plain; charset=utf-8")
+                .body("index.html not found. Place it under resources/index.html")
+        }
+    }
+}
+
+async fn room_page() -> impl Responder {
+    match std::fs::read_to_string("resources/room.html") {
         Ok(contents) => HttpResponse::Ok()
             .content_type("text/html; charset=utf-8")
             .body(contents),
@@ -32,7 +46,8 @@ async fn main() -> std::io::Result<()> {
         App::new()
             .app_data(web::Data::new(db.clone()))
             // Serve a simple HTTP page at the root
-            .route("/", web::get().to(index))
+            .route("/", web::get().to(index_page))
+            .route("/room/{id}", web::get().to(room_page))
             .service(
                 web::scope("/api")
                     // Users routes

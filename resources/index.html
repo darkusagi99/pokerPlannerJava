@@ -61,7 +61,48 @@
                 const name = r && r.name ? r.name : '(unnamed)';
                 const id = r && r.id ? r.id : '';
                 const votesCount = Array.isArray(r?.votes) ? r.votes.length : 0;
-                li.textContent = `${name}` + (id ? ` [${id}]` : '') + ` — votes: ${votesCount}`;
+
+                // Anchor to open the room page
+                const a = document.createElement('a');
+                a.href = id ? `/room/${encodeURIComponent(id)}` : '#';
+                a.textContent = `${name}` + (id ? ` [${id}]` : '');
+                if (!id) a.style.pointerEvents = 'none';
+
+                const meta = document.createElement('span');
+                meta.className = 'muted';
+                meta.style.marginLeft = '.25rem';
+                meta.textContent = `— votes: ${votesCount}`;
+
+                // Delete button
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.textContent = 'Delete';
+                del.style.marginLeft = '.5rem';
+                del.addEventListener('click', async function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!id) return;
+                    const confirmMsg = `Delete room "${name}"${id ? ` [${id}]` : ''}?`;
+                    const ok = window.confirm(confirmMsg);
+                    if (!ok) return;
+                    try {
+                        const res = await fetch(`/api/room/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                        if (res.ok) {
+                            // Refresh list after deletion
+                            loadRooms();
+                        } else {
+                            const t = await res.text();
+                            let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) {}
+                            alert(d && d.error ? d.error : `Failed to delete room (status ${res.status})`);
+                        }
+                    } catch (_) {
+                        alert('Network error while deleting room');
+                    }
+                });
+
+                li.appendChild(a);
+                li.appendChild(meta);
+                li.appendChild(del);
                 list.appendChild(li);
             }
         }

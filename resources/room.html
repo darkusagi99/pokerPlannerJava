@@ -1,0 +1,87 @@
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Poker Planner — Rooms</title>
+    <style>
+        html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:#0f172a;color:#e2e8f0}
+        .container{max-width:800px;margin:0 auto;padding:1.25rem}
+        .muted{opacity:.8}
+        a{color:#93c5fd}
+        ul{padding-left:1.25rem}
+        .header{display:flex;align-items:center;gap:.75rem}
+        .pill{border:1px solid #334155;border-radius:999px;padding:.25rem .5rem;background:#111827}
+    </style>
+    <link rel="icon" href="data:," />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="Rooms list for Poker Planner" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="x-page" content="room-list" />
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 style="margin:.25rem 0">Rooms</h1>
+        <span class="pill"><a href="/">Home</a></span>
+    </div>
+
+    <p class="muted" style="margin:.25rem 0">Browse existing rooms available on this server.</p>
+
+    <div id="roomListMsg" class="muted" style="margin:.5rem 0">Loading rooms…</div>
+    <ul id="roomList" style="margin:.25rem 0"></ul>
+
+    <p class="muted" style="margin-top:1.5rem">API: <a href="/api/room">GET /api/room</a></p>
+</div>
+
+<script>
+    (function () {
+        const list = document.getElementById('roomList');
+        const listMsg = document.getElementById('roomListMsg');
+
+        function renderRooms(rooms) {
+            list.innerHTML = '';
+            if (!Array.isArray(rooms) || rooms.length === 0) {
+                listMsg.style.color = '';
+                listMsg.textContent = 'No rooms yet.';
+                return;
+            }
+            listMsg.textContent = '';
+            for (const r of rooms) {
+                const li = document.createElement('li');
+                const name = r && r.name ? r.name : '(unnamed)';
+                const id = r && r.id ? r.id : '';
+                const votesCount = Array.isArray(r?.votes) ? r.votes.length : 0;
+                li.textContent = `${name}` + (id ? ` [${id}]` : '') + ` — votes: ${votesCount}`;
+                list.appendChild(li);
+            }
+        }
+
+        async function loadRooms() {
+            listMsg.style.color = '';
+            listMsg.textContent = 'Loading rooms…';
+            try {
+                const res = await fetch('/api/room');
+                const text = await res.text();
+                let data = null;
+                try { data = text ? JSON.parse(text) : null; } catch (_) {}
+                if (res.ok) {
+                    renderRooms(data || []);
+                } else {
+                    listMsg.style.color = '#ef4444';
+                    const err = data && data.error ? data.error : `Failed to load rooms (status ${res.status})`;
+                    listMsg.textContent = err;
+                    list.innerHTML = '';
+                }
+            } catch (e) {
+                listMsg.style.color = '#ef4444';
+                listMsg.textContent = 'Network error while loading rooms';
+                list.innerHTML = '';
+            }
+        }
+
+        loadRooms();
+    })();
+</script>
+</body>
+</html>
