@@ -68,6 +68,8 @@ async fn main() -> std::io::Result<()> {
                     .route("/cards", web::get().to(card_handlers::get_cards))
                     // Votes routes
                     .route("/room/{id}/vote", web::post().to(room_handlers::add_or_update_vote))
+                    .route("/room/{id}/votes", web::delete().to(room_handlers::clear_votes))
+                    .route("/room/{id}/visibility/toggle", web::post().to(room_handlers::toggle_visibility))
 
 
             )

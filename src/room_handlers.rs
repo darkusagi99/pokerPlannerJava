@@ -108,3 +108,26 @@ pub async fn add_or_update_vote(
 
     HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
 }
+
+// Clear all votes in a room
+pub async fn clear_votes(room_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
+    let id = *room_id;
+    let mut rooms = db.room_store.lock().await;
+    if let Some(room) = rooms.iter_mut().find(|r| r.id == id) {
+        let cleared = room.votes.len();
+        room.votes.clear();
+        return HttpResponse::Ok().json(json!({ "cleared": cleared }));
+    }
+    HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
+}
+
+// Toggle vote visibility for a room (show/hide values)
+pub async fn toggle_visibility(room_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
+    let id = *room_id;
+    let mut rooms = db.room_store.lock().await;
+    if let Some(room) = rooms.iter_mut().find(|r| r.id == id) {
+        room.visible = !room.visible;
+        return HttpResponse::Ok().json(json!({ "visible": room.visible }));
+    }
+    HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
+}
