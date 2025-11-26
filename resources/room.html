@@ -20,6 +20,12 @@
         .card-chip[data-special="true"]{opacity:.9}
         .cards-msg{margin:.25rem 0}
     </style>
+    <style>
+        .userbar{margin:.5rem 0; padding:.5rem; background:#111827; border:1px solid #334155; border-radius:8px}
+        .userbar input{padding:.25rem .5rem}
+        .userbar button{margin-left:.5rem}
+        .muted{opacity:.8}
+    </style>
     <link rel="icon" href="data:," />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="Rooms list for Poker Planner" />
@@ -34,6 +40,8 @@
         <span class="pill"><a href="/">Home</a></span>
     </div>
 
+    <div id="userBar" class="userbar"></div>
+
     <div id="cardsSection" class="cards-wrap">
         <h2 style="margin:.25rem 0">Poker cards</h2>
         <div id="cardsMsg" class="muted cards-msg">Loading cards…</div>
@@ -43,11 +51,101 @@
 </div>
 
 <script>
-    (function () {
+    (async function () {
         const list = document.getElementById('roomList');
         const listMsg = document.getElementById('roomListMsg');
         const cardsGrid = document.getElementById('cardsGrid');
         const cardsMsg = document.getElementById('cardsMsg');
+        const userBar = document.getElementById('userBar');
+
+        const LS_KEY = 'pp_user';
+        function getUser() { try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) { return null; } }
+        function setUser(u) { localStorage.setItem(LS_KEY, JSON.stringify(u)); }
+        function clearUser() { localStorage.removeItem(LS_KEY); }
+
+        function renderUserBar() {
+            const u = getUser();
+            userBar.innerHTML = '';
+            if (!u) {
+                const label = document.createElement('label');
+                label.htmlFor = 'loginName';
+                label.textContent = 'Your name:';
+                const nameInput = document.createElement('input');
+                nameInput.id = 'loginName';
+                nameInput.placeholder = 'Enter your name';
+                const loginBtn = document.createElement('button');
+                loginBtn.type = 'button';
+                loginBtn.textContent = 'Connect';
+                const status = document.createElement('span');
+                status.id = 'loginMsg';
+                status.className = 'muted';
+                status.style.marginLeft = '.5rem';
+                loginBtn.addEventListener('click', () => doLogin(nameInput, status));
+                nameInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(nameInput, status); });
+                userBar.appendChild(label);
+                userBar.appendChild(nameInput);
+                userBar.appendChild(loginBtn);
+                userBar.appendChild(status);
+            } else {
+                const span = document.createElement('span');
+                span.textContent = `Connected as ${u.name}`;
+                const changeBtn = document.createElement('button');
+                changeBtn.type = 'button';
+                changeBtn.textContent = 'Change user';
+                changeBtn.style.marginLeft = '.5rem';
+                changeBtn.addEventListener('click', () => { clearUser(); renderUserBar(); });
+                userBar.appendChild(span);
+                userBar.appendChild(changeBtn);
+            }
+        }
+
+        async function doLogin(nameInput, statusEl) {
+            const name = (nameInput.value || '').trim();
+            statusEl.style.color = '';
+            statusEl.textContent = '';
+            if (!name) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Please enter your name'; return; }
+            try {
+                const res = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name) });
+                const text = await res.text();
+                let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) {}
+                if (res.status === 201 && data && data.id) {
+                    setUser({ id: data.id, name: data.name || name });
+                    renderUserBar();
+                    await Promise.all([loadRooms(), loadCards()]);
+                    return;
+                }
+                if (res.status === 409) {
+                    const ures = await fetch('/api/users');
+                    const utext = await ures.text();
+                    let users = null; try { users = utext ? JSON.parse(utext) : null; } catch (_) {}
+                    const found = Array.isArray(users) ? users.find(u => u && u.name === name) : null;
+                    if (found && found.id) {
+                        setUser({ id: found.id, name: found.name || name });
+                        renderUserBar();
+                        await Promise.all([loadRooms(), loadCards()]);
+                        return;
+                    }
+                    statusEl.style.color = '#ef4444';
+                    statusEl.textContent = 'User already exists but could not retrieve it';
+                } else {
+                    statusEl.style.color = '#ef4444';
+                    statusEl.textContent = (data && data.error) ? data.error : 'Login failed';
+                }
+            } catch (e) {
+                statusEl.style.color = '#ef4444';
+                statusEl.textContent = 'Network error during login';
+            }
+        }
+
+        function fetchWithUser(url, init = {}) {
+            const u = getUser();
+            const headers = new Headers(init.headers || {});
+            if (u && u.id) {
+                headers.set('X-User-Id', String(u.id));
+                headers.set('X-User-Name', String(u.name || ''));
+            }
+            return fetch(url, { ...init, headers });
+        }
 
         function renderRooms(rooms) {
             list.innerHTML = '';
@@ -71,7 +169,7 @@
             listMsg.style.color = '';
             listMsg.textContent = 'Loading rooms…';
             try {
-                const res = await fetch('/api/room');
+                const res = await fetchWithUser('/api/room');
                 const text = await res.text();
                 let data = null;
                 try { data = text ? JSON.parse(text) : null; } catch (_) {}
@@ -115,7 +213,7 @@
             cardsMsg.style.color = '';
             cardsMsg.textContent = 'Loading cards…';
             try {
-                const res = await fetch('/api/cards');
+                const res = await fetchWithUser('/api/cards');
                 const text = await res.text();
                 let data = null;
                 try { data = text ? JSON.parse(text) : null; } catch (_) {}
@@ -134,8 +232,13 @@
             }
         }
 
-        loadRooms();
-        loadCards();
+        renderUserBar();
+        if (getUser()) {
+            await Promise.all([loadRooms(), loadCards()]);
+        } else {
+            listMsg.textContent = 'Please login to view rooms';
+            cardsMsg.textContent = 'Please login to view cards';
+        }
     })();
 </script>
 </body>
