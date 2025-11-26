@@ -28,16 +28,6 @@
     <div id="roomListMsg" class="muted" style="margin: .25rem 0;">Loading rooms…</div>
     <ul id="roomList" style="padding-left: 1.25rem; margin: .25rem 0;"></ul>
     <!-- Future: add join/open buttons per room -->
-  </div>
-<div class="wrap">
-    <div class="card">
-        <h1>Poker Planner API</h1>
-        <p class="muted">Server is running. Try the API under <code>/api</code>, for example:</p>
-        <ul>
-            <li><a href="/api/users">GET /api/users</a></li>
-            <li><a href="/api/room">GET /api/room</a></li>
-        </ul>
-    </div>
 </div>
 <script>
     (function () {
@@ -65,7 +55,7 @@
                 // Anchor to open the room page
                 const a = document.createElement('a');
                 a.href = id ? `/room/${encodeURIComponent(id)}` : '#';
-                a.textContent = `${name}` + (id ? ` [${id}]` : '');
+                a.textContent = `${name}`;
                 if (!id) a.style.pointerEvents = 'none';
 
                 const meta = document.createElement('span');

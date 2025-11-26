@@ -4,6 +4,8 @@ mod user;
 mod datastore;
 mod user_handlers;
 mod room_handlers;
+mod card;
+mod card_handlers;
 
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 
@@ -62,7 +64,10 @@ async fn main() -> std::io::Result<()> {
                     .route("/room/{id}", web::get().to(room_handlers::get_room))
                     .route("/room/{id}", web::put().to(room_handlers::update_room))
                     .route("/room/{id}", web::delete().to(room_handlers::delete_room))
+                    // Cards
+                    .route("/cards", web::get().to(card_handlers::get_cards))
                     // Votes routes - TODO
+                    
             )
     })
         .bind("127.0.0.1:8080")?
