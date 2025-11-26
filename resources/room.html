@@ -21,6 +21,14 @@
         .cards-msg{margin:.25rem 0}
     </style>
     <style>
+        /* Votes presentation */
+        .votes-wrap{margin:1.25rem 0}
+        .votes-row{display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;border:1px solid #334155;border-radius:.5rem;background:#0b1220;margin:.35rem 0}
+        .votes-name{font-weight:500}
+        .votes-card{background:#111827;border:1px solid #334155;border-radius:.5rem;padding:.25rem .5rem;min-width:3rem;text-align:center}
+        .votes-msg{margin:.25rem 0}
+    </style>
+    <style>
         .userbar{margin:.5rem 0; padding:.5rem; background:#111827; border:1px solid #334155; border-radius:8px}
         .userbar input{padding:.25rem .5rem}
         .userbar button{margin-left:.5rem}
@@ -48,6 +56,12 @@
         <div id="cardsGrid" class="cards-grid" aria-live="polite"></div>
     </div>
 
+    <div id="votesSection" class="votes-wrap">
+        <h2 style="margin:.25rem 0">Votes</h2>
+        <div id="votesMsg" class="muted votes-msg">Loading votes…</div>
+        <div id="votesList" aria-live="polite"></div>
+    </div>
+
 </div>
 
 <script>
@@ -56,6 +70,8 @@
         const listMsg = document.getElementById('roomListMsg');
         const cardsGrid = document.getElementById('cardsGrid');
         const cardsMsg = document.getElementById('cardsMsg');
+        const votesList = document.getElementById('votesList');
+        const votesMsg = document.getElementById('votesMsg');
         const userBar = document.getElementById('userBar');
 
         const LS_KEY = 'pp_user';
@@ -111,7 +127,7 @@
                 if (res.status === 201 && data && data.id) {
                     setUser({ id: data.id, name: data.name || name });
                     renderUserBar();
-                    await Promise.all([loadRooms(), loadCards()]);
+                    await Promise.all([loadRooms(), loadCards(), loadVotes()]);
                     return;
                 }
                 if (res.status === 409) {
@@ -122,7 +138,7 @@
                     if (found && found.id) {
                         setUser({ id: found.id, name: found.name || name });
                         renderUserBar();
-                        await Promise.all([loadRooms(), loadCards()]);
+                        await Promise.all([loadRooms(), loadCards(), loadVotes()]);
                         return;
                     }
                     statusEl.style.color = '#ef4444';
@@ -145,6 +161,17 @@
                 headers.set('X-User-Name', String(u.name || ''));
             }
             return fetch(url, { ...init, headers });
+        }
+
+        function getRoomIdFromPath() {
+            try {
+                const parts = (window.location.pathname || '').split('/').filter(Boolean);
+                // Expect ["room", "{id}"]
+                if (parts.length >= 2 && parts[0] === 'room') {
+                    return decodeURIComponent(parts[1]);
+                }
+            } catch (_) {}
+            return '';
         }
 
         function renderRooms(rooms) {
@@ -232,12 +259,90 @@
             }
         }
 
+        function formatCardValue(v) {
+            if (typeof v !== 'number' || isNaN(v)) return '?';
+            if (v < 0) return '?';
+            if (Math.abs(v - 0.5) < 1e-6) return '1/2';
+            if (Math.abs(v - Math.round(v)) < 1e-6) return String(Math.round(v));
+            return String(v);
+        }
+
+        function renderVotes(votes, usersById) {
+            votesList.innerHTML = '';
+            if (!Array.isArray(votes) || votes.length === 0) {
+                votesMsg.style.color = '';
+                votesMsg.textContent = 'No votes yet.';
+                return;
+            }
+            votesMsg.textContent = '';
+            for (const vt of votes) {
+                const row = document.createElement('div');
+                row.className = 'votes-row';
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'votes-name';
+                const uid = vt && vt.voter_uuid ? String(vt.voter_uuid) : '';
+                const user = uid && usersById ? usersById[uid] : null;
+                nameEl.textContent = user && user.name ? user.name : (uid ? uid : 'Unknown');
+
+                const cardEl = document.createElement('div');
+                cardEl.className = 'votes-card';
+                const label = formatCardValue(typeof vt?.value === 'number' ? vt.value : NaN);
+                cardEl.textContent = label;
+
+                row.appendChild(nameEl);
+                row.appendChild(cardEl);
+                votesList.appendChild(row);
+            }
+        }
+
+        async function loadVotes() {
+            votesMsg.style.color = '';
+            votesMsg.textContent = 'Loading votes…';
+            const roomId = getRoomIdFromPath();
+            if (!roomId) {
+                votesMsg.textContent = 'Open a room URL like /room/{id} to view votes.';
+                votesList.innerHTML = '';
+                return;
+            }
+            try {
+                const [roomRes, usersRes] = await Promise.all([
+                    fetchWithUser(`/api/room/${encodeURIComponent(roomId)}`),
+                    fetchWithUser('/api/users')
+                ]);
+                const [roomText, usersText] = await Promise.all([roomRes.text(), usersRes.text()]);
+                let room = null; let users = null;
+                try { room = roomText ? JSON.parse(roomText) : null; } catch (_) {}
+                try { users = usersText ? JSON.parse(usersText) : null; } catch (_) {}
+                if (!roomRes.ok) {
+                    votesMsg.style.color = '#ef4444';
+                    const err = room && room.error ? room.error : `Failed to load room (status ${roomRes.status})`;
+                    votesMsg.textContent = err;
+                    votesList.innerHTML = '';
+                    return;
+                }
+                const byId = {};
+                if (Array.isArray(users)) {
+                    for (const u of users) {
+                        if (u && u.id) byId[String(u.id)] = u;
+                    }
+                }
+                const votes = Array.isArray(room?.votes) ? room.votes : [];
+                renderVotes(votes, byId);
+            } catch (e) {
+                votesMsg.style.color = '#ef4444';
+                votesMsg.textContent = 'Network error while loading votes';
+                votesList.innerHTML = '';
+            }
+        }
+
         renderUserBar();
         if (getUser()) {
-            await Promise.all([loadRooms(), loadCards()]);
+            await Promise.all([loadRooms(), loadCards(), loadVotes()]);
         } else {
             listMsg.textContent = 'Please login to view rooms';
             cardsMsg.textContent = 'Please login to view cards';
+            votesMsg.textContent = 'Please login to view votes';
         }
     })();
 </script>

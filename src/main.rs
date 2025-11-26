@@ -66,8 +66,10 @@ async fn main() -> std::io::Result<()> {
                     .route("/room/{id}", web::delete().to(room_handlers::delete_room))
                     // Cards
                     .route("/cards", web::get().to(card_handlers::get_cards))
-                    // Votes routes - TODO
-                    
+                    // Votes routes
+                    .route("/room/{id}/vote", web::post().to(room_handlers::add_or_update_vote))
+
+
             )
     })
         .bind("127.0.0.1:8080")?
