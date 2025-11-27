@@ -6,6 +6,7 @@ mod user_handlers;
 mod room_handlers;
 mod card;
 mod card_handlers;
+mod ws;
 
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 
@@ -50,6 +51,8 @@ async fn main() -> std::io::Result<()> {
             // Serve a simple HTTP page at the root
             .route("/", web::get().to(index_page))
             .route("/room/{id}", web::get().to(room_page))
+            // WebSocket endpoint for room updates
+            .route("/ws/room/{id}", web::get().to(ws::ws_room))
             .service(
                 web::scope("/api")
                     // Users routes

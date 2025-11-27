@@ -62,6 +62,7 @@
             <button id="clearVotesBtn" type="button">Clear votes</button>
             <button id="toggleValuesBtn" type="button">Hide values</button>
             <span id="votesActionMsg" class="muted" style="margin-left:.25rem"></span>
+            <span id="wsStatus" class="muted" style="margin-left:1rem"></span>
         </div>
         <div id="votesMsg" class="muted votes-msg">Loading votes…</div>
         <div id="votesList" aria-live="polite"></div>
@@ -82,6 +83,7 @@
         const toggleValuesBtn = document.getElementById('toggleValuesBtn');
         const votesActionMsg = document.getElementById('votesActionMsg');
         const userBar = document.getElementById('userBar');
+        const wsStatusEl = document.getElementById('wsStatus');
 
         const LS_KEY = 'pp_user';
         function getUser() { try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) { return null; } }
@@ -137,6 +139,8 @@
                     setUser({ id: data.id, name: data.name || name });
                     renderUserBar();
                     await Promise.all([loadRooms(), loadCards(), loadVotes()]);
+                    // Ensure WebSocket is established after login
+                    setupWs();
                     return;
                 }
                 if (res.status === 409) {
@@ -148,6 +152,8 @@
                         setUser({ id: found.id, name: found.name || name });
                         renderUserBar();
                         await Promise.all([loadRooms(), loadCards(), loadVotes()]);
+                        // Ensure WebSocket is established after login
+                        setupWs();
                         return;
                     }
                     statusEl.style.color = '#ef4444';
@@ -478,12 +484,72 @@
         toggleValuesBtn.addEventListener('click', toggleValues);
 
         renderUserBar();
+        // Shared WebSocket connection with simple reconnect/backoff
+        let __pp_ws = null;
+        let __pp_ws_retry = 0;
+        function setWsStatus(text, color=''){
+            if (!wsStatusEl) return;
+            wsStatusEl.textContent = text;
+            wsStatusEl.style.color = color || '';
+        }
+        function setupWs() {
+            const roomId = getRoomIdFromPath();
+            if (!roomId) return;
+            const protocol = (location.protocol === 'https:') ? 'wss' : 'ws';
+            const url = `${protocol}://${location.host}/ws/room/${encodeURIComponent(roomId)}`;
+
+            // If an existing WS is open or connecting, do nothing
+            if (__pp_ws && (__pp_ws.readyState === WebSocket.OPEN || __pp_ws.readyState === WebSocket.CONNECTING)) {
+                return;
+            }
+            // If an old instance exists, try to close it before reconnecting
+            if (__pp_ws) {
+                try { __pp_ws.close(); } catch (_) {}
+            }
+
+            function connect() {
+                console.log('[WS] connecting to', url, 'at', new Date().toISOString());
+                setWsStatus('WS: connecting…');
+                __pp_ws = new WebSocket(url);
+                __pp_ws.onopen = () => {
+                    __pp_ws_retry = 0;
+                    console.log('[WS] open', new Date().toISOString());
+                    setWsStatus('WS: connected', '#22c55e');
+                };
+                __pp_ws.onmessage = async (ev) => {
+                    try {
+                        console.log('[WS] message', ev.data);
+                    } catch (_) {}
+                    await loadVotes();
+                };
+                __pp_ws.onclose = (ev) => {
+                    const delay = Math.min(1000 * Math.pow(2, __pp_ws_retry++), 10000);
+                    console.warn('[WS] close', { code: ev.code, reason: ev.reason, wasClean: ev.wasClean, retryInMs: delay });
+                    setWsStatus(`WS: closed — retrying in ${delay}ms`, '#f59e0b');
+                    setTimeout(connect, delay);
+                };
+                __pp_ws.onerror = (err) => {
+                    console.error('[WS] error', err);
+                    setWsStatus('WS: error — reconnecting…', '#ef4444');
+                    try { __pp_ws.close(); } catch (_) {}
+                };
+            }
+            connect();
+        }
+
+        // Ensure we always attempt to open the WebSocket for this room,
+        // even before login. The function is idempotent and guarded.
+        setupWs();
+
         if (getUser()) {
             await Promise.all([loadRooms(), loadCards(), loadVotes()]);
+            // Open WebSocket to receive real-time updates for this room
+            setupWs();
         } else {
             listMsg.textContent = 'Please login to view rooms';
             cardsMsg.textContent = 'Please login to view cards';
             votesMsg.textContent = 'Please login to view votes';
+            setWsStatus('WS: waiting for login');
         }
     })();
 </script>

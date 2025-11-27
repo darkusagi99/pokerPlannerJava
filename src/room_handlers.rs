@@ -1,6 +1,7 @@
 use actix_web::{web, HttpResponse};
 
 use crate::datastore::DataBase;
+use crate::ws::publish_room_refresh;
 use crate::room::Room;
 use crate::vote::Vote;
 use serde_json::json;
@@ -98,10 +99,14 @@ pub async fn add_or_update_vote(
         // Search for existing vote by this user
         if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid == voter_uuid) {
             v.value = value;
+            // Notify clients
+            let _ = publish_room_refresh(&db, rid).await;
             return HttpResponse::Ok().json(v.clone());
         } else {
             let vote = Vote { id: Uuid::new_v4(), voter_uuid, value };
             room.votes.push(vote.clone());
+            // Notify clients
+            let _ = publish_room_refresh(&db, rid).await;
             return HttpResponse::Created().json(vote);
         }
     }
@@ -116,6 +121,8 @@ pub async fn clear_votes(room_id: web::Path<Uuid>, db: web::Data<DataBase>) -> H
     if let Some(room) = rooms.iter_mut().find(|r| r.id == id) {
         let cleared = room.votes.len();
         room.votes.clear();
+        // Notify clients
+        let _ = publish_room_refresh(&db, id).await;
         return HttpResponse::Ok().json(json!({ "cleared": cleared }));
     }
     HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
@@ -127,6 +134,8 @@ pub async fn toggle_visibility(room_id: web::Path<Uuid>, db: web::Data<DataBase>
     let mut rooms = db.room_store.lock().await;
     if let Some(room) = rooms.iter_mut().find(|r| r.id == id) {
         room.visible = !room.visible;
+        // Notify clients
+        let _ = publish_room_refresh(&db, id).await;
         return HttpResponse::Ok().json(json!({ "visible": room.visible }));
     }
     HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
