@@ -1,6 +1,6 @@
 use serde::{Serialize, Deserialize};
 use uuid::Uuid;
-use crate::vote::Vote;
+use crate::objects::vote::Vote;
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Room {

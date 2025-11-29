@@ -4,17 +4,12 @@ use actix_web::{web, HttpRequest, HttpResponse, Error};
 use actix_web_actors::ws;
 use uuid::Uuid;
 
-use crate::datastore::DataBase;
+use crate::datastore::datastore::DataBase;
 use tokio::sync::broadcast;
+use crate::objects::ws::RoomWs;
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
-
-pub struct RoomWs {
-    pub room_id: Uuid,
-    pub db: DataBase,
-    hb: Instant,
-}
 
 impl RoomWs {
     pub fn new(room_id: Uuid, db: DataBase) -> Self {
@@ -77,7 +72,7 @@ impl Actor for RoomWs {
 }
 
 #[derive(Message)]
-#[rtype(result = "()")] 
+#[rtype(result = "()")]
 struct ServerMsg(String);
 
 impl Handler<ServerMsg> for RoomWs {

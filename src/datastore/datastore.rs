@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::collections::HashMap;
-use crate::room::Room;
-use crate::user::User;
+use crate::objects::room::Room;
+use crate::objects::user::User;
 use tokio::sync::{Mutex, broadcast};
 use uuid::Uuid;
 

@@ -1,12 +1,12 @@
 use actix_web::{web, HttpResponse};
 
-use crate::datastore::DataBase;
-use crate::ws::publish_room_refresh;
-use crate::room::Room;
-use crate::vote::Vote;
+use crate::datastore::datastore::DataBase;
+use crate::objects::room::Room;
+use crate::objects::vote::Vote;
 use serde_json::json;
 use uuid::Uuid;
 use serde::Deserialize;
+use crate::handlers::websocket_handler::publish_room_refresh;
 
 pub async fn get_rooms(db: web::Data<DataBase>) -> HttpResponse {
     HttpResponse::Ok().json(db.room_store.lock().await.clone())
@@ -14,7 +14,7 @@ pub async fn get_rooms(db: web::Data<DataBase>) -> HttpResponse {
 pub async fn create_room(name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
     let name = name.into_inner();
 
-    // Work with the user store under a single lock
+    // Work with the user datastore under a single lock
     let mut store = db.room_store.lock().await;
 
     // Check if user already exists
@@ -22,7 +22,7 @@ pub async fn create_room(name: web::Json<String>, db: web::Data<DataBase>) -> Ht
         return HttpResponse::Conflict().json(json!({ "error": "Room with the same name already exists" }));
     }
 
-    // Create and add user to store
+    // Create and add user to datastore
     let new_room = Room {
         id: Uuid::new_v4(),
         name,
@@ -48,7 +48,7 @@ pub async fn update_room(room_id: web::Path<Uuid>, new_name: web::Json<String>, 
     let new_name = new_name.into_inner();
     let id = *room_id;
 
-    // Work with the user store under a single mutable lock
+    // Work with the user datastore under a single mutable lock
     let mut store = db.room_store.lock().await;
 
     // Check if desired name already exists for another user

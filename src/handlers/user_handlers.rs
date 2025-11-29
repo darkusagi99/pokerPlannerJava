@@ -2,13 +2,13 @@ use actix_web::{web, HttpResponse};
 
 use uuid::Uuid;
 use serde_json::json;
-use crate::datastore::DataBase;
-use crate::user::User;
+use crate::datastore::datastore::DataBase;
+use crate::objects::user::User;
 
 pub async fn create_user(name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
     let name = name.into_inner();
 
-    // Work with the user store under a single lock
+    // Work with the user datastore under a single lock
     let mut store = db.user_store.lock().await;
 
     // Check if user already exists
@@ -16,7 +16,7 @@ pub async fn create_user(name: web::Json<String>, db: web::Data<DataBase>) -> Ht
         return HttpResponse::Conflict().json(json!({ "error": "User already exists" }));
     }
 
-    // Create and add user to store
+    // Create and add user to datastore
     let new_user = User {
         id: Uuid::new_v4(),
         name,
@@ -44,7 +44,7 @@ pub async fn update_user(user_id: web::Path<Uuid>, new_name: web::Json<String>, 
     let new_name = new_name.into_inner();
     let id = *user_id;
 
-    // Work with the user store under a single mutable lock
+    // Work with the user datastore under a single mutable lock
     let mut store = db.user_store.lock().await;
 
     // Check if desired name already exists for another user

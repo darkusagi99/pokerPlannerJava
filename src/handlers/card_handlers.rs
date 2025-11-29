@@ -1,6 +1,6 @@
 use actix_web::{web, HttpResponse};
-use crate::datastore::DataBase;
-use crate::card::Card;
+use crate::datastore::datastore::DataBase;
+use crate::objects::card::Card;
 use uuid::Uuid;
 
 pub async fn get_cards(_db: web::Data<DataBase>) -> HttpResponse {
