@@ -12,13 +12,12 @@
     <meta name="x-page" content="room-list" />
 </head>
 <body>
-<div class="container">
-    <div class="header">
-        <h1 style="margin:.25rem 0">Rooms</h1>
-        <span class="pill"><a href="/">Home</a></span>
+<div>
+    <div class="headerbar">
+        <div><a href="/"><h1>Poker Planner</h1></a></div>
+        <div><h1>Rooms</h1></div>
+        <div id="userBar" class="userbar"></div>
     </div>
-
-    <div id="userBar" class="userbar"></div>
 
     <div id="cardsSection" class="cards-wrap">
         <h2 style="margin:.25rem 0">Poker cards</h2>
@@ -37,7 +36,6 @@
         <div id="votesMsg" class="muted votes-msg">Loading votes…</div>
         <div id="votesList" aria-live="polite"></div>
     </div>
-
 </div>
 
 <script src="/assets/room.js"></script>

@@ -3,7 +3,8 @@ use crate::datastore::datastore::DataBase;
 use crate::objects::card::Card;
 use uuid::Uuid;
 
-pub async fn get_cards(_db: web::Data<DataBase>) -> HttpResponse {
+pub fn init_cards() -> Vec<Card> {
+
     // Fixed Planning Poker card set
     // Numeric: 0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100
     // Specials (use value = -1.0 as undefined value): ?, ∞, ☕
@@ -37,5 +38,10 @@ pub async fn get_cards(_db: web::Data<DataBase>) -> HttpResponse {
         cards.push(Card { id: Uuid::new_v4(), value: -1.0, label: symbol.to_string() });
     }
 
-    HttpResponse::Ok().json(cards)
+    return cards;
+}
+
+// Return datastore cards
+pub async fn get_cards(db: web::Data<DataBase>) -> HttpResponse {
+    HttpResponse::Ok().json(db.cards.lock().await.clone())
 }

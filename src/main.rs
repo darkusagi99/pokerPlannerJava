@@ -5,6 +5,7 @@ mod objects;
 use crate::datastore::datastore::init_db;
 use actix_web::{web, App, HttpServer};
 use handlers::{card_handlers, resource_handler, room_handlers, user_handlers, websocket_handler};
+use crate::handlers::card_handlers::init_cards;
 
 // Main of application - define the routes for the web server
 #[actix_web::main]
