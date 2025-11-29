@@ -7,7 +7,7 @@
         html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;}
         .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#e2e8f0}
         .card{padding:2rem 2.5rem;border-radius:12px;background:#111827;border:1px solid #334155;box-shadow:0 10px 25px rgba(0,0,0,.35)}
-        h1{text-align: center}
+        h1{text-align: left}
         .muted{opacity:.8}
         code{background:#0b1220;color:#93c5fd;padding:2px 6px;border-radius:6px}
         a{color:#93c5fd}
@@ -15,21 +15,28 @@
         .userbar input{padding:.25rem .5rem}
         .userbar button{margin-left:.5rem}
         .muted{opacity:.8}
+        /* New positioning for connection element (top-right) */
+        .userbar.top-right{position:fixed; top:12px; right:12px; z-index:1000}
+        /* Center sections */
+        .center-section{display:flex; flex-direction:column; align-items:center; margin:1rem 0}
+        .center-section h2{margin:.25rem 0; text-align:center}
+        /* Center the room list block while keeping list items left-aligned */
+        #roomList{display:inline-block; text-align:left}
     </style>
 </head>
 <body>
 <div>
     <div><h1>Poker Planner</h1></div>
-    <div id="userBar" class="userbar"></div>
+    <div id="userBar" class="userbar top-right"></div>
 </div>
 
-<div style="margin: 1rem 0;">
+<div class="center-section">
     <label for="roomName">Create room:</label>
     <input id="roomName" type="text" placeholder="Room name" />
     <button id="createRoomBtn" type="button">Create</button>
     <span id="createRoomMsg" style="margin-left: .5rem;"></span>
 </div>
-<div style="margin: 1rem 0;">
+<div class="center-section">
     <h2 style="margin: .25rem 0;">Rooms</h2>
     <div id="roomListMsg" class="muted" style="margin: .25rem 0;">Loading rooms…</div>
     <ul id="roomList" style="padding-left: 1.25rem; margin: .25rem 0;"></ul>
@@ -60,7 +67,7 @@
             if (!u) {
                 const label = document.createElement('label');
                 label.htmlFor = 'loginName';
-                label.textContent = 'Your name:';
+                label.textContent = 'Name:';
                 const nameInput = document.createElement('input');
                 nameInput.id = 'loginName';
                 nameInput.placeholder = 'Enter your name';
@@ -79,10 +86,10 @@
                 userBar.appendChild(status);
             } else {
                 const span = document.createElement('span');
-                span.textContent = `Connected as ${u.name}`;
+                span.textContent = `${u.name}`;
                 const changeBtn = document.createElement('button');
                 changeBtn.type = 'button';
-                changeBtn.textContent = 'Change user';
+                changeBtn.textContent = 'Disconnect';
                 changeBtn.style.marginLeft = '.5rem';
                 changeBtn.addEventListener('click', () => { clearUser(); renderUserBar(); });
                 userBar.appendChild(span);
@@ -164,11 +171,6 @@
                 a.textContent = `${name}`;
                 if (!id) a.style.pointerEvents = 'none';
 
-                const meta = document.createElement('span');
-                meta.className = 'muted';
-                meta.style.marginLeft = '.25rem';
-                meta.textContent = `— votes: ${votesCount}`;
-
                 // Delete button
                 const del = document.createElement('button');
                 del.type = 'button';
@@ -197,7 +199,6 @@
                 });
 
                 li.appendChild(a);
-                li.appendChild(meta);
                 li.appendChild(del);
                 list.appendChild(li);
             }
