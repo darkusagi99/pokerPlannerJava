@@ -13,8 +13,11 @@ a{color:#93c5fd}
 /* New positioning for connection element (top-right) */
 .userbar.top-right{margin-left: auto; align-self: center}
 /* Center sections */
-.center-section{display:flex; flex-direction:column; align-items:center; margin:1rem 0}
-.center-section h2{margin:.25rem 0; text-align:center}
+.center-section{display:flex; flex-direction:row; align-items:center; justify-content: center; margin:1rem 0}
+.center-section-elt{margin:5pt}
+/* Room section */
+.room-section{display:flex; flex-direction:column; align-items:center; margin:1rem 0}
+.room-section h2{margin:.25rem 0; text-align:center}
 /* Center the room list block while keeping list items left-aligned */
 #roomList{display:inline-block; text-align:left}
 /* Second part of styles */
