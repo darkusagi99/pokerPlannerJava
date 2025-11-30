@@ -6,24 +6,26 @@
     <link rel="stylesheet" href="/assets/style.css" />
 </head>
 <body>
-<div class="headerbar">
-    <div><h1>Poker Planner</h1></div>
-    <div id="userBar" class="userbar"></div>
-</div>
+    <div class="headerbar">
+        <div>
+            <h1>Poker Planner</h1>
+        </div>
+        <div id="userBar" class="userbar"></div>
+    </div>
 
-<div class="center-section">
-    <label for="roomName" class="center-section-elt">Create room:</label>
-    <input id="roomName" type="text" placeholder="Room name" class="center-section-elt" />
-    <button id="createRoomBtn" type="button" class="center-section-elt">Create</button>
-</div>
-<div class="center-section">
-    <span id="createRoomMsg">&nbsp;</span>
-</div>
-<div class="room-section">
-    <h2 style="margin: .25rem 0;">Rooms</h2>
-    <div id="roomListMsg" class="muted" style="margin: .25rem 0;">Loading rooms…</div>
-    <ul id="roomList" style="padding-left: 1.25rem; margin: .25rem 0;"></ul>
-</div>
-<script src="/assets/index.js"></script>
+    <div class="center-section">
+        <label for="roomName" class="center-section-elt">Create room:</label>
+        <input id="roomName" type="text" placeholder="Room name" class="center-section-elt" />
+        <button id="createRoomBtn" type="button" class="center-section-elt">Create</button>
+    </div>
+    <div class="center-section">
+        <span id="createRoomMsg">&nbsp;</span>
+    </div>
+    <div class="room-section">
+        <h2>Rooms</h2>
+        <div id="roomListMsg" class="muted">Loading rooms…</div>
+        <ul id="roomList"></ul>
+    </div>
+    <script src="/assets/index.js"></script>
 </body>
 </html>

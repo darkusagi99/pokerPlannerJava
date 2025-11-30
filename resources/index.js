@@ -116,21 +116,24 @@
         listMsg.textContent = '';
         for (const r of rooms) {
             const li = document.createElement('li');
+            const div = document.createElement('div');
             const name = r && r.name ? r.name : '(unnamed)';
             const id = r && r.id ? r.id : '';
-            const votesCount = Array.isArray(r?.votes) ? r.votes.length : 0;
+
+            div.className = 'flex-div';
 
             // Anchor to open the room page
             const a = document.createElement('a');
             a.href = id ? `/room/${encodeURIComponent(id)}` : '#';
             a.textContent = `${name}`;
+            a.className = 'room-name'
             if (!id) a.style.pointerEvents = 'none';
 
             // Delete button
             const del = document.createElement('button');
             del.type = 'button';
             del.textContent = 'Delete';
-            del.style.marginLeft = '.5rem';
+            del.className = 'delete-room'
             del.addEventListener('click', async function (e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -153,8 +156,9 @@
                 }
             });
 
-            li.appendChild(a);
-            li.appendChild(del);
+            div.appendChild(a);
+            div.appendChild(del);
+            li.appendChild(div);
             list.appendChild(li);
         }
     }
