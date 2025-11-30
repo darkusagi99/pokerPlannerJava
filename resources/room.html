@@ -15,23 +15,23 @@
 <div>
     <div class="headerbar">
         <div><a href="/"><h1>Poker Planner</h1></a></div>
-        <div><h1>Rooms</h1></div>
+        <div class="room-header"><h1>Rooms</h1></div>
         <div id="userBar" class="userbar"></div>
     </div>
 
     <div id="cardsSection" class="cards-wrap">
-        <h2 style="margin:.25rem 0">Poker cards</h2>
+        <h2>Poker cards</h2>
         <div id="cardsMsg" class="muted cards-msg">Loading cards…</div>
         <div id="cardsGrid" class="cards-grid" aria-live="polite"></div>
     </div>
 
     <div id="votesSection" class="votes-wrap">
-        <h2 style="margin:.25rem 0">Votes</h2>
+        <h2>Votes</h2>
         <div id="votesActions" style="margin:.5rem 0; display:flex; gap:.5rem; align-items:center;">
             <button id="clearVotesBtn" type="button">Clear votes</button>
             <button id="toggleValuesBtn" type="button">Hide values</button>
-            <span id="votesActionMsg" class="muted" style="margin-left:.25rem"></span>
-            <span id="wsStatus" class="muted" style="margin-left:1rem"></span>
+            <span id="votesActionMsg" class="muted"></span>
+            <span id="wsStatus" class="muted"></span>
         </div>
         <div id="votesMsg" class="muted votes-msg">Loading votes…</div>
         <div id="votesList" aria-live="polite"></div>
