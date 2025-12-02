@@ -281,7 +281,7 @@
             nameEl.textContent = user && user.name ? user.name : (uid ? uid : 'Unknown');
 
             const cardEl = document.createElement('div');
-            cardEl.className = 'votes-card';
+            cardEl.className = 'card-chip';
             const label = formatCardValue(typeof vt?.value === 'number' ? vt.value : NaN);
             cardEl.textContent = visible ? label : '***';
 
