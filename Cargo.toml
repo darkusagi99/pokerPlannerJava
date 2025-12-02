@@ -11,5 +11,4 @@ actix-web = "4.9.0"
 tokio = "1.47.1"
 actix = "0.13"
 actix-web-actors = "4.3"
-tokio-stream = "0.1"
 
