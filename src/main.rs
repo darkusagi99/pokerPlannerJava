@@ -20,8 +20,6 @@ async fn main() -> std::io::Result<()> {
             .route("/", web::get().to(|| async { resource_handler::get_resource("index.html", "text/html").await }))
             .route("/room/{id}", web::get().to(|| async { resource_handler::get_resource("room.html", "text/html").await }))
             // Static assets for HTML pages
-            .route("/assets/index.js", web::get().to(|| async { resource_handler::get_resource("index.js", "application/javascript").await }))
-            .route("/assets/room.js", web::get().to(|| async { resource_handler::get_resource("room.js", "application/javascript").await }))
             .route("/assets/script.js", web::get().to(|| async { resource_handler::get_resource("script.js", "application/javascript").await }))
             .route("/assets/style.css", web::get().to(|| async { resource_handler::get_resource("style.css", "text/css").await }))
             // WebSocket endpoint for room updates

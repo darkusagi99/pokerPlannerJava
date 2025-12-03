@@ -1,9 +1,8 @@
 (async function () {
     const input = document.getElementById('roomName');
-    const btn = document.getElementById('createRoomBtn');
+    const createRoomBtn = document.getElementById('createRoomBtn');
     const msg = document.getElementById('messageSpan');
     const list = document.getElementById('roomList');
-    const listMsg = document.getElementById('roomListMsg');
     const userBar = document.getElementById('userBar');
 
     const cardsGrid = document.getElementById('cardsGrid');
@@ -18,12 +17,20 @@
     const LS_KEY = 'username';
 
     function getUser() {
-        try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) { return null; }
+        try {
+            return JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+        } catch (_) {
+            return null;
+        }
     }
+
     function setUser(u) {
         localStorage.setItem(LS_KEY, JSON.stringify(u));
     }
-    function clearUser() { localStorage.removeItem(LS_KEY); }
+
+    function clearUser() {
+        localStorage.removeItem(LS_KEY);
+    }
 
     function renderUserBar() {
         const u = getUser();
@@ -43,7 +50,9 @@
             status.className = 'muted';
             status.style.marginLeft = '.5rem';
             loginBtn.addEventListener('click', () => doLogin(nameInput, msg));
-            nameInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(nameInput, msg); });
+            nameInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') doLogin(nameInput, msg);
+            });
             userBar.appendChild(label);
             userBar.appendChild(nameInput);
             userBar.appendChild(loginBtn);
@@ -54,7 +63,10 @@
             const changeBtn = document.createElement('button');
             changeBtn.type = 'button';
             changeBtn.textContent = 'Disconnect';
-            changeBtn.addEventListener('click', () => { clearUser(); renderUserBar(); });
+            changeBtn.addEventListener('click', () => {
+                clearUser();
+                renderUserBar();
+            });
             userBar.appendChild(span);
             userBar.appendChild(changeBtn);
         }
@@ -64,17 +76,25 @@
         const name = (nameInput.value || '').trim();
         statusEl.style.color = '';
         statusEl.textContent = '';
-        if (!name) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Please enter your name'; return; }
+        if (!name) {
+            statusEl.style.color = '#ef4444';
+            statusEl.textContent = 'Please enter your name';
+            return;
+        }
         try {
             const res = await fetch('/api/users', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(name)
             });
             const text = await res.text();
-            let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) {}
+            let data = null;
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
             if (res.status === 201 && data && data.id) {
-                setUser({ id: data.id, name: data.name || name });
+                setUser({id: data.id, name: data.name || name});
                 renderUserBar();
                 await loadRooms();
                 return;
@@ -83,10 +103,14 @@
                 // User exists: fetch users list and select by name
                 const ures = await fetch('/api/users');
                 const utext = await ures.text();
-                let users = null; try { users = utext ? JSON.parse(utext) : null; } catch (_) {}
+                let users = null;
+                try {
+                    users = utext ? JSON.parse(utext) : null;
+                } catch (_) {
+                }
                 const found = Array.isArray(users) ? users.find(u => u && u.name === name) : null;
                 if (found && found.id) {
-                    setUser({ id: found.id, name: found.name || name });
+                    setUser({id: found.id, name: found.name || name});
                     renderUserBar();
                     await loadRooms();
                     return;
@@ -110,18 +134,18 @@
             headers.set('X-User-Id', String(u.id));
             headers.set('X-User-Name', String(u.name || ''));
         }
-        return fetch(url, { ...init, headers });
+        return fetch(url, {...init, headers});
     }
 
     function renderRooms(rooms) {
         // Clear current list
         list.innerHTML = '';
         if (!Array.isArray(rooms) || rooms.length === 0) {
-            listMsg.style.color = '';
-            listMsg.textContent = 'No rooms yet. Create the first one!';
+            msg.style.color = '';
+            msg.textContent = 'No rooms yet. Create the first one!';
             return;
         }
-        listMsg.textContent = '';
+        msg.textContent = '';
         for (const r of rooms) {
             const li = document.createElement('li');
             const div = document.createElement('div');
@@ -150,13 +174,17 @@
                 const ok = window.confirm(confirmMsg);
                 if (!ok) return;
                 try {
-                    const res = await fetch(`/api/room/${encodeURIComponent(id)}`, { method: 'DELETE' });
+                    const res = await fetch(`/api/room/${encodeURIComponent(id)}`, {method: 'DELETE'});
                     if (res.ok) {
                         // Refresh list after deletion
                         loadRooms();
                     } else {
                         const t = await res.text();
-                        let d = null; try { d = t ? JSON.parse(t) : null; } catch (_) {}
+                        let d = null;
+                        try {
+                            d = t ? JSON.parse(t) : null;
+                        } catch (_) {
+                        }
                         alert(d && d.error ? d.error : `Failed to delete room (status ${res.status})`);
                     }
                 } catch (_) {
@@ -172,24 +200,27 @@
     }
 
     async function loadRooms() {
-        listMsg.style.color = '';
-        listMsg.textContent = 'Loading rooms…';
+        msg.style.color = '';
+        msg.textContent = 'Loading rooms…';
         try {
             const res = await fetchWithUser('/api/room');
             const text = await res.text();
             let data = null;
-            try { data = text ? JSON.parse(text) : null; } catch (_) {}
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
             if (res.ok) {
                 renderRooms(data || []);
             } else {
-                listMsg.style.color = '#ef4444';
+                msg.style.color = '#ef4444';
                 const err = data && data.error ? data.error : `Failed to load rooms (status ${res.status})`;
-                listMsg.textContent = err;
+                msg.textContent = err;
                 list.innerHTML = '';
             }
         } catch (e) {
-            listMsg.style.color = '#ef4444';
-            listMsg.textContent = 'Network error while loading rooms';
+            msg.style.color = '#ef4444';
+            msg.textContent = 'Network error while loading rooms';
             list.innerHTML = '';
         }
     }
@@ -202,16 +233,19 @@
             msg.textContent = 'Please enter a room name';
             return;
         }
-        btn.disabled = true;
+        createRoomBtn.disabled = true;
         try {
             const res = await fetchWithUser('/api/room', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(name)
             });
             const text = await res.text();
             let data = null;
-            try { data = text ? JSON.parse(text) : null; } catch (_) {}
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
 
             if (res.status === 201) {
                 msg.style.color = '#22c55e';
@@ -231,23 +265,21 @@
             msg.style.color = '#ef4444';
             msg.textContent = 'Network error while creating room';
         } finally {
-            btn.disabled = false;
+            createRoomBtn.disabled = false;
         }
     }
 
-    btn.addEventListener('click', createRoom);
-    input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') createRoom();
-    });
+    if(createRoomBtn) {
+        createRoomBtn.addEventListener('click', createRoom);
+    }
+    if(input) {
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') createRoom();
+        });
+    }
     // Initial auth and load
     renderUserBar();
-    if (getUser()) {
-        await loadRooms();
-    } else {
-        listMsg.textContent = 'Please login to view rooms';
-    }
-
-
+    
     function fetchWithUser(url, init = {}) {
         const u = getUser();
         const headers = new Headers(init.headers || {});
@@ -255,7 +287,7 @@
             headers.set('X-User-Id', String(u.id));
             headers.set('X-User-Name', String(u.name || ''));
         }
-        return fetch(url, { ...init, headers });
+        return fetch(url, {...init, headers});
     }
 
     function getRoomIdFromPath() {
@@ -264,7 +296,8 @@
             if (parts.length >= 2 && parts[0] === 'room') {
                 return decodeURIComponent(parts[1]);
             }
-        } catch (_) {}
+        } catch (_) {
+        }
         return '';
     }
 
@@ -299,7 +332,10 @@
             const res = await fetchWithUser('/api/cards');
             const text = await res.text();
             let data = null;
-            try { data = text ? JSON.parse(text) : null; } catch (_) {}
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
             if (res.ok) {
                 renderCards(data || []);
             } else {
@@ -337,11 +373,15 @@
         try {
             const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/vote`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ voter_uuid: String(user.id), value: Number(value) })
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({voter_uuid: String(user.id), value: Number(value)})
             });
             const text = await res.text();
-            let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) {}
+            let data = null;
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
             if (res.status === 201 || res.status === 200) {
                 cardsMsg.style.color = '#22c55e';
                 cardsMsg.textContent = 'Vote saved';
@@ -421,9 +461,16 @@
                 fetchWithUser('/api/users')
             ]);
             const [roomText, usersText] = await Promise.all([roomRes.text(), usersRes.text()]);
-            let room = null; let users = null;
-            try { room = roomText ? JSON.parse(roomText) : null; } catch (_) {}
-            try { users = usersText ? JSON.parse(usersText) : null; } catch (_) {}
+            let room = null;
+            let users = null;
+            try {
+                room = roomText ? JSON.parse(roomText) : null;
+            } catch (_) {
+            }
+            try {
+                users = usersText ? JSON.parse(usersText) : null;
+            } catch (_) {
+            }
             if (!roomRes.ok) {
                 votesMsg.style.color = '#ef4444';
                 const err = room && room.error ? room.error : `Failed to load room (status ${roomRes.status})`;
@@ -458,14 +505,22 @@
         votesActionMsg.style.color = '';
         votesActionMsg.textContent = '';
         const roomId = getRoomIdFromPath();
-        if (!roomId) { votesActionMsg.style.color = '#ef4444'; votesActionMsg.textContent = 'No room id in URL.'; return; }
+        if (!roomId) {
+            votesActionMsg.style.color = '#ef4444';
+            votesActionMsg.textContent = 'No room id in URL.';
+            return;
+        }
         if (!confirm('Clear all votes for this room?')) return;
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
-            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/votes`, { method: 'DELETE' });
+            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/votes`, {method: 'DELETE'});
             const t = await res.text();
-            let d = null; try { d = t ? JSON.parse(t) : null; } catch(_) {}
+            let d = null;
+            try {
+                d = t ? JSON.parse(t) : null;
+            } catch (_) {
+            }
             if (res.ok) {
                 votesActionMsg.style.color = '#22c55e';
                 votesActionMsg.textContent = 'Votes cleared';
@@ -487,13 +542,21 @@
         votesActionMsg.style.color = '';
         votesActionMsg.textContent = '';
         const roomId = getRoomIdFromPath();
-        if (!roomId) { votesActionMsg.style.color = '#ef4444'; votesActionMsg.textContent = 'No room id in URL.'; return; }
+        if (!roomId) {
+            votesActionMsg.style.color = '#ef4444';
+            votesActionMsg.textContent = 'No room id in URL.';
+            return;
+        }
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
-            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/visibility/toggle`, { method: 'POST' });
+            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/visibility/toggle`, {method: 'POST'});
             const t = await res.text();
-            let d = null; try { d = t ? JSON.parse(t) : null; } catch(_) {}
+            let d = null;
+            try {
+                d = t ? JSON.parse(t) : null;
+            } catch (_) {
+            }
             if (res.ok) {
                 const visible = !!(d && d.visible);
                 toggleValuesBtn.textContent = visible ? 'Hide values' : 'Show values';
@@ -512,8 +575,12 @@
     }
 
     // Wire buttons
-    clearVotesBtn.addEventListener('click', clearAllVotes);
-    toggleValuesBtn.addEventListener('click', toggleValues);
+    if (clearVotesBtn) {
+        clearVotesBtn.addEventListener('click', clearAllVotes);
+    }
+    if (toggleValuesBtn) {
+        toggleValuesBtn.addEventListener('click', toggleValues);
+    }
 
     renderUserBar();
     // Shared WebSocket connection with simple reconnect/backoff
@@ -573,9 +640,9 @@
         await Promise.all([loadRooms(), loadCards(), loadVotes()]);
         setupWs();
     } else {
-        if (listMsg) listMsg.textContent = 'Please login to view rooms';
-        cardsMsg.textContent = 'Please login to view cards';
-        votesMsg.textContent = 'Please login to view votes';
+        if (msg) msg.textContent = 'Please login to view rooms';
+        if (cardsMsg) cardsMsg.textContent = 'Please login to view cards';
+        if (votesMsg) votesMsg.textContent = 'Please login to view votes';
         setWsStatus('WS: waiting for login');
     }
 })();
