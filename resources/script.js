@@ -15,7 +15,7 @@
     const votesActionMsg = document.getElementById('votesActionMsg');
     const wsStatusEl = document.getElementById('wsStatus');
 
-    const LS_KEY = 'pp_user';
+    const LS_KEY = 'username';
 
     function getUser() {
         try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) { return null; }
@@ -54,7 +54,6 @@
             const changeBtn = document.createElement('button');
             changeBtn.type = 'button';
             changeBtn.textContent = 'Disconnect';
-            changeBtn.style.marginLeft = '.5rem';
             changeBtn.addEventListener('click', () => { clearUser(); renderUserBar(); });
             userBar.appendChild(span);
             userBar.appendChild(changeBtn);
@@ -306,49 +305,6 @@
             }
         } catch (_) {}
         return '';
-    }
-
-    function renderRooms(rooms) {
-        if (!list || !listMsg) return;
-        list.innerHTML = '';
-        if (!Array.isArray(rooms) || rooms.length === 0) {
-            listMsg.style.color = '';
-            listMsg.textContent = 'No rooms yet.';
-            return;
-        }
-        listMsg.textContent = '';
-        for (const r of rooms) {
-            const li = document.createElement('li');
-            const name = r && r.name ? r.name : '(unnamed)';
-            const id = r && r.id ? r.id : '';
-            const votesCount = Array.isArray(r?.votes) ? r.votes.length : 0;
-            li.textContent = `${name}` + (id ? ` [${id}]` : '') + ` — votes: ${votesCount}`;
-            list.appendChild(li);
-        }
-    }
-
-    async function loadRooms() {
-        if (!listMsg) return;
-        listMsg.style.color = '';
-        listMsg.textContent = 'Loading rooms…';
-        try {
-            const res = await fetchWithUser('/api/room');
-            const text = await res.text();
-            let data = null;
-            try { data = text ? JSON.parse(text) : null; } catch (_) {}
-            if (res.ok) {
-                renderRooms(data || []);
-            } else {
-                listMsg.style.color = '#ef4444';
-                const err = data && data.error ? data.error : `Failed to load rooms (status ${res.status})`;
-                listMsg.textContent = err;
-                if (list) list.innerHTML = '';
-            }
-        } catch (e) {
-            listMsg.style.color = '#ef4444';
-            listMsg.textContent = 'Network error while loading rooms';
-            if (list) list.innerHTML = '';
-        }
     }
 
     function renderCards(cards) {
