@@ -1,7 +1,7 @@
 (async function () {
     const input = document.getElementById('roomName');
     const btn = document.getElementById('createRoomBtn');
-    const msg = document.getElementById('createRoomMsg');
+    const msg = document.getElementById('messageSpan');
     const list = document.getElementById('roomList');
     const listMsg = document.getElementById('roomListMsg');
     const userBar = document.getElementById('userBar');
@@ -42,8 +42,8 @@
             status.id = 'loginMsg';
             status.className = 'muted';
             status.style.marginLeft = '.5rem';
-            loginBtn.addEventListener('click', () => doLogin(nameInput, status));
-            nameInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(nameInput, status); });
+            loginBtn.addEventListener('click', () => doLogin(nameInput, msg));
+            nameInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') doLogin(nameInput, msg); });
             userBar.appendChild(label);
             userBar.appendChild(nameInput);
             userBar.appendChild(loginBtn);
@@ -146,7 +146,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 if (!id) return;
-                const confirmMsg = `Delete room "${name}"${id ? ` [${id}]` : ''}?`;
+                const confirmMsg = `Delete room "${name}" ?`;
                 const ok = window.confirm(confirmMsg);
                 if (!ok) return;
                 try {
@@ -247,45 +247,6 @@
         listMsg.textContent = 'Please login to view rooms';
     }
 
-    async function doLogin(nameInput, statusEl) {
-        const name = (nameInput.value || '').trim();
-        statusEl.style.color = '';
-        statusEl.textContent = '';
-        if (!name) { statusEl.style.color = '#ef4444'; statusEl.textContent = 'Please enter your name'; return; }
-        try {
-            const res = await fetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name) });
-            const text = await res.text();
-            let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) {}
-            if (res.status === 201 && data && data.id) {
-                setUser({ id: data.id, name: data.name || name });
-                renderUserBar();
-                await Promise.all([loadRooms(), loadCards(), loadVotes()]);
-                setupWs();
-                return;
-            }
-            if (res.status === 409) {
-                const ures = await fetch('/api/users');
-                const utext = await ures.text();
-                let users = null; try { users = utext ? JSON.parse(utext) : null; } catch (_) {}
-                const found = Array.isArray(users) ? users.find(u => u && u.name === name) : null;
-                if (found && found.id) {
-                    setUser({ id: found.id, name: found.name || name });
-                    renderUserBar();
-                    await Promise.all([loadRooms(), loadCards(), loadVotes()]);
-                    setupWs();
-                    return;
-                }
-                statusEl.style.color = '#ef4444';
-                statusEl.textContent = 'User already exists but could not retrieve it';
-            } else {
-                statusEl.style.color = '#ef4444';
-                statusEl.textContent = (data && data.error) ? data.error : 'Login failed';
-            }
-        } catch (e) {
-            statusEl.style.color = '#ef4444';
-            statusEl.textContent = 'Network error during login';
-        }
-    }
 
     function fetchWithUser(url, init = {}) {
         const u = getUser();
