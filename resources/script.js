@@ -45,10 +45,6 @@
             const loginBtn = document.createElement('button');
             loginBtn.type = 'button';
             loginBtn.textContent = 'Connect';
-            const status = document.createElement('span');
-            status.id = 'loginMsg';
-            status.className = 'muted';
-            status.style.marginLeft = '.5rem';
             loginBtn.addEventListener('click', () => doLogin(nameInput, msg));
             nameInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') doLogin(nameInput, msg);
@@ -56,7 +52,6 @@
             userBar.appendChild(label);
             userBar.appendChild(nameInput);
             userBar.appendChild(loginBtn);
-            userBar.appendChild(status);
         } else {
             const span = document.createElement('span');
             span.textContent = `${u.name}`;
@@ -138,6 +133,7 @@
     }
 
     function renderRooms(rooms) {
+        if(!list) {return;}
         // Clear current list
         list.innerHTML = '';
         if (!Array.isArray(rooms) || rooms.length === 0) {
@@ -200,6 +196,7 @@
     }
 
     async function loadRooms() {
+        if(!list) {return;}
         msg.style.color = '';
         msg.textContent = 'Loading rooms…';
         try {
@@ -354,21 +351,19 @@
     async function sendVote(value, chipEl) {
         const user = getUser();
         if (!user || !user.id) {
-            cardsMsg.style.color = '#ef4444';
-            cardsMsg.textContent = 'Please login before voting.';
+            msg.style.color = '#ef4444';
+            msg.textContent = 'Please login before voting.';
             return;
         }
         const roomId = getRoomIdFromPath();
         if (!roomId) {
-            cardsMsg.style.color = '#ef4444';
-            cardsMsg.textContent = 'No room id in URL. Open /room/{id}.';
+            msg.style.color = '#ef4444';
+            msg.textContent = 'No room id in URL. Open /room/{id}.';
             return;
         }
 
         const chips = Array.from(cardsGrid.querySelectorAll('button.card-chip'));
         chips.forEach(b => b.disabled = true);
-        cardsMsg.style.color = '';
-        cardsMsg.textContent = 'Sending vote…';
 
         try {
             const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/vote`, {
@@ -383,27 +378,18 @@
             } catch (_) {
             }
             if (res.status === 201 || res.status === 200) {
-                cardsMsg.style.color = '#22c55e';
-                cardsMsg.textContent = 'Vote saved';
                 chips.forEach(b => b.classList.remove('is-selected'));
                 if (chipEl) chipEl.classList.add('is-selected');
                 await loadVotes();
             } else {
-                cardsMsg.style.color = '#ef4444';
-                cardsMsg.textContent = (data && data.error) ? data.error : `Failed to send vote (status ${res.status})`;
+                msg.style.color = '#ef4444';
+                msg.textContent = (data && data.error) ? data.error : `Failed to send vote (status ${res.status})`;
             }
         } catch (e) {
-            cardsMsg.style.color = '#ef4444';
-            cardsMsg.textContent = 'Network error while sending vote';
+            msg.style.color = '#ef4444';
+            msg.textContent = 'Network error while sending vote';
         } finally {
             chips.forEach(b => b.disabled = false);
-            if (cardsMsg.style.color === 'rgb(34, 197, 94)' || cardsMsg.style.color === '#22c55e') {
-                setTimeout(() => {
-                    if (cardsMsg.textContent === 'Vote saved') {
-                        cardsMsg.textContent = '';
-                    }
-                }, 1200);
-            }
         }
     }
 
@@ -634,7 +620,6 @@
 
     // Ensure we always attempt to open the WebSocket for this room,
     // even before login. The function is idempotent and guarded.
-    setupWs();
 
     if (getUser()) {
         await Promise.all([loadRooms(), loadCards(), loadVotes()]);
