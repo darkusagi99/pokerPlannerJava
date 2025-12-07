@@ -4,9 +4,9 @@ use uuid::Uuid;
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Vote {
     pub id: Uuid,
-    pub voter_uuid: String,
+    pub voter_uuid: Uuid,
     pub value: f32,
-    //pub voter_name: String
+    pub voter_name: String
 }
 
 #[derive(Deserialize)]

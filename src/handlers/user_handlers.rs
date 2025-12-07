@@ -40,6 +40,15 @@ pub async fn get_user(user_id: web::Path<Uuid>, db: web::Data<DataBase>) -> Http
     }
 }
 
+pub async fn get_username(user_id: Uuid, db: &DataBase) -> String {
+    let store = db.user_store.lock().await;
+    if let Some(user) = store.iter().find(|u| u.id == user_id).cloned() {
+        user.name.clone()
+    } else {
+        "".to_string()
+    }
+}
+
 pub async fn update_user(user_id: web::Path<Uuid>, new_name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
     let new_name = new_name.into_inner();
     let id = *user_id;

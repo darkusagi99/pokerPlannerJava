@@ -4,8 +4,9 @@ use crate::datastore::datastore::DataBase;
 use crate::objects::room::Room;
 pub(crate) use crate::objects::vote::{NewVote, Vote};
 use serde_json::json;
-use uuid::Uuid;
+use uuid::{uuid, Uuid};
 use serde::Deserialize;
+use crate::handlers::user_handlers::get_username;
 use crate::handlers::websocket_handler::publish_room_refresh;
 
 pub async fn get_rooms(db: web::Data<DataBase>) -> HttpResponse {
@@ -91,10 +92,12 @@ pub async fn add_or_update_vote(
     let mut rooms = db.room_store.lock().await;
     if let Some(room) = rooms.iter_mut().find(|r| r.id == rid) {
         // Search for existing vote by this user
+        let voter_uuid = Uuid::parse_str(&*voter_uuid).unwrap();
         if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid == voter_uuid) {
             v.value = value;
         } else {
-            let vote = Vote { id: Uuid::new_v4(), voter_uuid, value };
+            let voter_name = get_username(voter_uuid, db.get_ref()).await;
+            let vote = Vote { id: Uuid::new_v4(), voter_uuid, value, voter_name};
             room.votes.push(vote.clone());
         }
 
@@ -115,13 +118,13 @@ pub async fn update_vote(
     let mut rooms = db.room_store.lock().await;
     if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
         // Search for existing vote by this user
-        if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid == payload.voter_uuid) {
+        if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid.to_string() == payload.voter_uuid.to_string()) {
             v.value = payload.value;
         } else {
             let voter_uuid = payload.voter_uuid;
             let value = payload.value;
-            let vote = Vote { id: Uuid::new_v4(), voter_uuid, value };
-            room.votes.push(vote.clone());
+            //let vote = Vote { id: Uuid::new_v4(), voter_uuid, value };
+            //room.votes.push(vote.clone());
         }
         // Notify clients
         let _ = publish_room_refresh(&db, room_id, room).await;
