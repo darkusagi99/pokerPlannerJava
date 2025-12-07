@@ -276,16 +276,7 @@
     }
     // Initial auth and load
     renderUserBar();
-    
-    function fetchWithUser(url, init = {}) {
-        const u = getUser();
-        const headers = new Headers(init.headers || {});
-        if (u && u.id) {
-            headers.set('X-User-Id', String(u.id));
-            headers.set('X-User-Name', String(u.name || ''));
-        }
-        return fetch(url, {...init, headers});
-    }
+
 
     function getRoomIdFromPath() {
         try {
@@ -618,9 +609,7 @@
         connect();
     }
 
-    // Ensure we always attempt to open the WebSocket for this room,
-    // even before login. The function is idempotent and guarded.
-
+    // "Main" method to load all elements and show login messages
     if (getUser()) {
         await Promise.all([loadRooms(), loadCards(), loadVotes()]);
         setupWs();
