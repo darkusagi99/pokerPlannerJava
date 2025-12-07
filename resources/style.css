@@ -38,6 +38,7 @@ ul{padding-left:1.25rem}
 .card-chip{display:inline-flex;align-items:center;justify-content:center;padding:.5rem .75rem;border:1px solid #334155;border-radius:.5rem;background:#ffffff;color:#0b1220;min-width:4rem;min-height:6rem;font-size:x-large}
 .card-chip[data-special="true"]{opacity:.9}
 .cards-msg{margin:.25rem 0}
+.is-selected{border-color: red; border-width: thick}
 /* Votes presentation */
 .votes-wrap{margin:1.25rem 0}
 .votes-actions{margin:.5rem 0; display:flex; gap:.5rem; align-items:center;justify-content: center}
