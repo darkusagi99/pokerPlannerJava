@@ -130,8 +130,9 @@ pub async fn ws_room(req: HttpRequest, stream: web::Payload, path: web::Path<Uui
 pub async fn publish_room_refresh(db: &DataBase, room_id: Uuid, room: &mut Room) {
     use serde_json::json;
     let votes = room.votes.clone();
+    let visible = room.visible.clone();
 
-    let msg = json!({"type":"refresh","room": room_id.to_string(),"votes":votes}).to_string();
+    let msg = json!({"type":"refresh","room": room_id.to_string(),"votes":votes,"visible":visible}).to_string();
     let mut map = db.room_broadcasts.lock().await;
     let sender = map.entry(room_id).or_insert_with(|| {
         let (tx, _rx) = broadcast::channel::<String>(32);

@@ -373,7 +373,7 @@
             if (res.status === 201 || res.status === 200) {
                 chips.forEach(b => b.classList.remove('is-selected'));
                 if (chipEl) chipEl.classList.add('is-selected');
-                await loadVotes();
+                //await loadVotes();
             } else {
                 msg.style.color = '#ef4444';
                 msg.textContent = (data && data.error) ? data.error : `Failed to send vote (status ${res.status})`;
@@ -394,7 +394,7 @@
         return String(v);
     }
 
-    function renderVotes(votes, usersById, visible) {
+    function renderVotes(votes, visible) {
         votesList.innerHTML = '';
         if (!Array.isArray(votes) || votes.length === 0) {
             votesMsg.style.color = '';
@@ -409,8 +409,8 @@
             const nameEl = document.createElement('div');
             nameEl.className = 'votes-name';
             const uid = vt && vt.voter_uuid ? String(vt.voter_uuid) : '';
-            const user = uid && usersById ? usersById[uid] : null;
-            nameEl.textContent = user && user.name ? user.name : (uid ? uid : 'Unknown');
+            const user = vt.voter_name ? String(vt.voter_name) : null;
+            nameEl.textContent = user ? user : (uid ? uid : 'Unknown');
 
             const cardEl = document.createElement('div');
             cardEl.className = 'card-chip';
@@ -423,60 +423,14 @@
         }
     }
 
-    async function loadVotes() {
-        votesMsg.style.color = '';
-        votesMsg.textContent = 'Loading votes…';
-        const roomId = getRoomIdFromPath();
-        if (!roomId) {
-            votesMsg.textContent = 'Open a room URL like /room/{id} to view votes.';
-            votesList.innerHTML = '';
-            clearVotesBtn.disabled = true;
-            toggleValuesBtn.disabled = true;
-            return;
-        }
-        try {
-            const [roomRes, usersRes] = await Promise.all([
-                fetchWithUser(`/api/room/${encodeURIComponent(roomId)}`),
-                fetchWithUser('/api/users')
-            ]);
-            const [roomText, usersText] = await Promise.all([roomRes.text(), usersRes.text()]);
-            let room = null;
-            let users = null;
-            try {
-                room = roomText ? JSON.parse(roomText) : null;
-            } catch (_) {
-            }
-            try {
-                users = usersText ? JSON.parse(usersText) : null;
-            } catch (_) {
-            }
-            if (!roomRes.ok) {
-                votesMsg.style.color = '#ef4444';
-                const err = room && room.error ? room.error : `Failed to load room (status ${roomRes.status})`;
-                votesMsg.textContent = err;
-                votesList.innerHTML = '';
-                clearVotesBtn.disabled = true;
-                toggleValuesBtn.disabled = true;
-                return;
-            }
-            const byId = {};
-            if (Array.isArray(users)) {
-                for (const u of users) {
-                    if (u && u.id) byId[String(u.id)] = u;
-                }
-            }
-            const votes = Array.isArray(room?.votes) ? room.votes : [];
-            const visible = !!room?.visible;
-            toggleValuesBtn.textContent = visible ? 'Hide values' : 'Show values';
-            clearVotesBtn.disabled = false;
-            toggleValuesBtn.disabled = false;
-            renderVotes(votes, byId, visible);
-        } catch (e) {
-            votesMsg.style.color = '#ef4444';
-            votesMsg.textContent = 'Network error while loading votes';
-            votesList.innerHTML = '';
-            clearVotesBtn.disabled = true;
-            toggleValuesBtn.disabled = true;
+    async function loadVotes(votes) {
+        if (votes) {
+
+            let wsResponse = JSON.parse(votes);
+            let votesToDisplay = wsResponse.votes;
+            let visible = wsResponse.visible;
+
+            renderVotes(votesToDisplay, visible);
         }
     }
 
@@ -503,7 +457,6 @@
             if (res.ok) {
                 votesActionMsg.style.color = '#22c55e';
                 votesActionMsg.textContent = 'Votes cleared';
-                await loadVotes();
             } else {
                 votesActionMsg.style.color = '#ef4444';
                 votesActionMsg.textContent = (d && d.error) ? d.error : `Failed to clear votes (status ${res.status})`;
@@ -539,7 +492,6 @@
             if (res.ok) {
                 const visible = !!(d && d.visible);
                 toggleValuesBtn.textContent = visible ? 'Hide values' : 'Show values';
-                await loadVotes();
             } else {
                 votesActionMsg.style.color = '#ef4444';
                 votesActionMsg.textContent = (d && d.error) ? d.error : `Failed to toggle display (status ${res.status})`;
@@ -594,7 +546,7 @@
             };
             __pp_ws.onmessage = async (ev) => {
                 try { console.log('[WS] message', ev.data); } catch (_) {}
-                await loadVotes();
+                await loadVotes(ev.data);
             };
             __pp_ws.onclose = (ev) => {
                 const delay = Math.min(1000 * Math.pow(2, __pp_ws_retry++), 10000);
