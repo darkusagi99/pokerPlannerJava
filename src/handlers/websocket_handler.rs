@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::time::{Duration, Instant};
 use actix::{Actor, ActorContext, StreamHandler, AsyncContext, Handler, Message, prelude::*, Addr};
 use actix_web::{web, HttpRequest, HttpResponse, Error};
@@ -6,6 +7,8 @@ use uuid::Uuid;
 
 use crate::datastore::datastore::DataBase;
 use tokio::sync::broadcast;
+use crate::handlers::room_handlers::{add_or_update_vote, update_vote, NewVote};
+use crate::objects::room::Room;
 use crate::objects::ws::RoomWs;
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
@@ -96,8 +99,9 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RoomWs {
                 eprintln!("[WS][room:{}] <- pong", self.room_id);
             }
             Ok(ws::Message::Text(text)) => {
+                //let payload = serde_json::from_str(&text).unwrap();
                 eprintln!("[WS][room:{}] <- text from client: {}", self.room_id, text);
-                // Currently ignore client messages
+                //let _ = update_vote(self.room_id, payload, self.db);
             }
             Ok(ws::Message::Close(reason)) => {
                 if let Some(r) = reason { eprintln!("[WS][room:{}] <- close: code={:?} reason={}", self.room_id, r.code, r.description.unwrap_or_default()); }
@@ -123,9 +127,11 @@ pub async fn ws_room(req: HttpRequest, stream: web::Payload, path: web::Path<Uui
 }
 
 // Helper to publish a refresh message for a room
-pub async fn publish_room_refresh(db: &DataBase, room_id: Uuid) {
+pub async fn publish_room_refresh(db: &DataBase, room_id: Uuid, room: &mut Room) {
     use serde_json::json;
-    let msg = json!({"type":"refresh","room": room_id.to_string()}).to_string();
+    let votes = room.votes.clone();
+
+    let msg = json!({"type":"refresh","room": room_id.to_string(),"votes":votes}).to_string();
     let mut map = db.room_broadcasts.lock().await;
     let sender = map.entry(room_id).or_insert_with(|| {
         let (tx, _rx) = broadcast::channel::<String>(32);

@@ -356,6 +356,8 @@
         const chips = Array.from(cardsGrid.querySelectorAll('button.card-chip'));
         chips.forEach(b => b.disabled = true);
 
+        //__pp_ws.send(JSON.stringify({voter_uuid: String(user.id), value: Number(value)}));
+
         try {
             const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/vote`, {
                 method: 'POST',
