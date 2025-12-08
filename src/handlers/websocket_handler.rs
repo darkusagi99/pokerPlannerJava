@@ -1,15 +1,16 @@
-use std::path::Path;
-use std::time::{Duration, Instant};
-use actix::{Actor, ActorContext, StreamHandler, AsyncContext, Handler, Message, prelude::*, Addr};
-use actix_web::{web, HttpRequest, HttpResponse, Error};
+use actix::{prelude::*, Actor, ActorContext, Addr, AsyncContext, Handler, Message, StreamHandler};
+use actix_web::{web, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
+use serde_json::{json, Value};
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 use crate::datastore::datastore::DataBase;
-use tokio::sync::broadcast;
-use crate::handlers::room_handlers::{add_or_update_vote, update_vote, NewVote};
 use crate::objects::room::Room;
 use crate::objects::ws::RoomWs;
+use tokio::sync::broadcast;
+use crate::handlers::room_handlers::toggle_visibility_ws;
+use crate::objects::vote::WsMessage;
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -99,9 +100,15 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RoomWs {
                 eprintln!("[WS][room:{}] <- pong", self.room_id);
             }
             Ok(ws::Message::Text(text)) => {
-                //let payload = serde_json::from_str(&text).unwrap();
                 eprintln!("[WS][room:{}] <- text from client: {}", self.room_id, text);
-                //let _ = update_vote(self.room_id, payload, self.db);
+                // update_room_contents is async; it must be called by "spawn"
+                // if not it's never called
+                let room_id = self.room_id;
+                let db = self.db.clone();
+                let msg = text.to_string();
+                actix::spawn(async move {
+                    let _ = update_room_contents(msg, room_id, db).await;
+                });
             }
             Ok(ws::Message::Close(reason)) => {
                 if let Some(r) = reason { eprintln!("[WS][room:{}] <- close: code={:?} reason={}", self.room_id, r.code, r.description.unwrap_or_default()); }
@@ -114,6 +121,30 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RoomWs {
             _ => {}
         }
     }
+}
+
+// Method to manage WebSocket content from client
+pub async fn update_room_contents(ws_message: String, room_uuid: Uuid, database: DataBase) -> () {
+
+    println!("[WS][room:{}] <- update_room_contents", room_uuid);
+    // Parse the string of data into serde_json::Value.
+    let message: WsMessage = serde_json::from_str(&*ws_message).expect("Message should be valid json with fields voter_uuid, value, visibility, clear_all ");
+
+    // Access parts of the data by indexing with square brackets.
+    println!("Message check {}, {}, {}, {}", message.voter_uuid, message.value, message.visibility_toggle, message.clear_all);
+
+    if !message.voter_uuid.is_empty() {
+        // Message not empty, it's a vote to process
+
+    } else if message.visibility_toggle {
+        // Case of visibility toggle
+        toggle_visibility_ws(room_uuid, database).await;
+
+    } else if message.clear_all {
+        // Case of clearing all messages
+
+    }
+
 }
 
 pub async fn ws_room(req: HttpRequest, stream: web::Payload, path: web::Path<Uuid>, db: web::Data<DataBase>) -> Result<HttpResponse, Error> {

@@ -14,3 +14,12 @@ pub struct NewVote {
     pub voter_uuid: String,
     pub value: f32,
 }
+
+
+#[derive(Deserialize)]
+pub struct WsMessage {
+    pub voter_uuid: String,
+    pub value: f32,
+    pub visibility_toggle: bool,
+    pub clear_all: bool
+}
