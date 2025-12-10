@@ -97,7 +97,7 @@ pub async fn add_or_update_vote(
             v.value = value;
         } else {
             let voter_name = get_username(voter_uuid, db.get_ref()).await;
-            let vote = Vote { id: Uuid::new_v4(), voter_uuid, value, voter_name};
+            let vote = Vote { voter_uuid, value, voter_name};
             room.votes.push(vote.clone());
         }
 
@@ -109,7 +109,7 @@ pub async fn add_or_update_vote(
     HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
 }
 
-pub async fn update_vote(
+pub async fn update_vote_ws(
     room_id: Uuid,
     payload: NewVote,
     db: DataBase,
@@ -121,10 +121,11 @@ pub async fn update_vote(
         if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid.to_string() == payload.voter_uuid.to_string()) {
             v.value = payload.value;
         } else {
-            let voter_uuid = payload.voter_uuid;
+            let voter_uuid : Uuid = Uuid::parse_str(&payload.voter_uuid).unwrap();
             let value = payload.value;
-            //let vote = Vote { id: Uuid::new_v4(), voter_uuid, value };
-            //room.votes.push(vote.clone());
+            let voter_name = get_username(voter_uuid, &db).await;
+            let vote = Vote { voter_uuid, value, voter_name };
+            room.votes.push(vote.clone());
         }
         // Notify clients
         let _ = publish_room_refresh(&db, room_id, room).await;

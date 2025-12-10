@@ -356,29 +356,13 @@
         const chips = Array.from(cardsGrid.querySelectorAll('button.card-chip'));
         chips.forEach(b => b.disabled = true);
 
-        //__pp_ws.send(JSON.stringify({voter_uuid: String(user.id), value: Number(value), visibility_toggle:true, clear_all: false}));
-        __pp_ws.send(JSON.stringify({voter_uuid: "", value: Number(0), visibility_toggle:true, clear_all: false}));
-
         try {
-            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/vote`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({voter_uuid: String(user.id), value: Number(value)})
-            });
-            const text = await res.text();
-            let data = null;
-            try {
-                data = text ? JSON.parse(text) : null;
-            } catch (_) {
-            }
-            if (res.status === 201 || res.status === 200) {
-                chips.forEach(b => b.classList.remove('is-selected'));
-                if (chipEl) chipEl.classList.add('is-selected');
-                //await loadVotes();
-            } else {
-                msg.style.color = '#ef4444';
-                msg.textContent = (data && data.error) ? data.error : `Failed to send vote (status ${res.status})`;
-            }
+
+            __pp_ws.send(JSON.stringify({voter_uuid: String(user.id), value: Number(value), visibility_toggle:false, clear_all: false}));
+
+            chips.forEach(b => b.classList.remove('is-selected'));
+            if (chipEl) chipEl.classList.add('is-selected');
+
         } catch (e) {
             msg.style.color = '#ef4444';
             msg.textContent = 'Network error while sending vote';
@@ -448,20 +432,7 @@
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
-            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/votes`, {method: 'DELETE'});
-            const t = await res.text();
-            let d = null;
-            try {
-                d = t ? JSON.parse(t) : null;
-            } catch (_) {
-            }
-            if (res.ok) {
-                votesActionMsg.style.color = '#22c55e';
-                votesActionMsg.textContent = 'Votes cleared';
-            } else {
-                votesActionMsg.style.color = '#ef4444';
-                votesActionMsg.textContent = (d && d.error) ? d.error : `Failed to clear votes (status ${res.status})`;
-            }
+            __pp_ws.send(JSON.stringify({voter_uuid: "", value: Number(0), visibility_toggle:false, clear_all: true}));
         } catch (_) {
             votesActionMsg.style.color = '#ef4444';
             votesActionMsg.textContent = 'Network error while clearing votes';
@@ -483,20 +454,7 @@
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
-            const res = await fetchWithUser(`/api/room/${encodeURIComponent(roomId)}/visibility/toggle`, {method: 'POST'});
-            const t = await res.text();
-            let d = null;
-            try {
-                d = t ? JSON.parse(t) : null;
-            } catch (_) {
-            }
-            if (res.ok) {
-                const visible = !!(d && d.visible);
-                toggleValuesBtn.textContent = visible ? 'Hide values' : 'Show values';
-            } else {
-                votesActionMsg.style.color = '#ef4444';
-                votesActionMsg.textContent = (d && d.error) ? d.error : `Failed to toggle display (status ${res.status})`;
-            }
+            __pp_ws.send(JSON.stringify({voter_uuid: "", value: Number(0), visibility_toggle:true, clear_all: false}));
         } catch (_) {
             votesActionMsg.style.color = '#ef4444';
             votesActionMsg.textContent = 'Network error while toggling display';

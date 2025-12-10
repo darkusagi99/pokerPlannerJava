@@ -7,12 +7,12 @@ pub fn init_cards() -> Vec<Card> {
 
     // Fixed Planning Poker card set
     // Numeric: 0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100
-    // Specials (use value = -1.0 as undefined value): ?, ∞, ☕
+    // Specials (use value negatives values for special values): ?, ∞, ☕
     let mut cards: Vec<Card> = Vec::new();
 
     let numeric: &[(f32, &str)] = &[
         (0.0, "0"),
-        (0.5, "1/2"),
+        (0.5, "0,5"),
         (1.0, "1"),
         (2.0, "2"),
         (3.0, "3"),
@@ -22,23 +22,16 @@ pub fn init_cards() -> Vec<Card> {
         (20.0, "20"),
         (40.0, "40"),
         (100.0, "100"),
+        (-1.0, "?"),
+        (-2.0, "∞"),
+        (-3.0, "☕"),
     ];
 
     for (value, label) in numeric {
         cards.push(Card { id: Uuid::new_v4(), value: *value, label: label.to_string() });
     }
 
-    let specials: &[(&str, &str)] = &[
-        ("?", "?"),
-        ("∞", "Infinity"),
-        ("☕", "Coffee"),
-    ];
-
-    for (symbol, label) in specials {
-        cards.push(Card { id: Uuid::new_v4(), value: -1.0, label: symbol.to_string() });
-    }
-
-    return cards;
+    cards
 }
 
 // Return datastore cards

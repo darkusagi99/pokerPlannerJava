@@ -9,7 +9,7 @@ use crate::datastore::datastore::DataBase;
 use crate::objects::room::Room;
 use crate::objects::ws::RoomWs;
 use tokio::sync::broadcast;
-use crate::handlers::room_handlers::{clear_votes_ws, toggle_visibility_ws, update_vote};
+use crate::handlers::room_handlers::{clear_votes_ws, toggle_visibility_ws, update_vote_ws};
 use crate::objects::vote::{NewVote, WsMessage};
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
@@ -140,7 +140,7 @@ pub async fn update_room_contents(ws_message: String, room_uuid: Uuid, database:
             value : message.value,
         };
 
-        //update_vote()
+        update_vote_ws(room_uuid, new_vote, database).await;
 
     } else if message.visibility_toggle {
         // Case of visibility toggle
