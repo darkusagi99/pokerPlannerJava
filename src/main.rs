@@ -39,8 +39,6 @@ async fn main() -> std::io::Result<()> {
                     .route("/room/{id}", web::delete().to(room_handlers::delete_room))
                     // Cards
                     .route("/cards", web::get().to(card_handlers::get_cards))
-
-
             )
     })
         .bind("0.0.0.0:8080")?

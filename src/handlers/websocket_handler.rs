@@ -1,4 +1,4 @@
-use actix::{prelude::*, Actor, ActorContext, Addr, AsyncContext, Handler, Message, StreamHandler};
+use actix::{Actor, ActorContext, Addr, AsyncContext, Handler, Message, StreamHandler};
 use actix_web::{web, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
 use serde_json::json;
@@ -12,6 +12,7 @@ use crate::objects::room::Room;
 use crate::objects::vote::{Vote, WsMessage};
 use crate::objects::ws::RoomWs;
 use tokio::sync::broadcast;
+use crate::handlers::card_handlers::get_card_label;
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -138,11 +139,13 @@ pub async fn update_room_contents(ws_message: String, room_uuid: Uuid, database:
         // Message not empty, it's a vote to process
         let voter_uuid : Uuid = Uuid::parse_str(&*message.voter_uuid).unwrap();
         let voter_name = get_username(voter_uuid, &database).await;
+        let label = get_card_label(message.value, &database).await;
 
         let new_vote : Vote = Vote {
             voter_uuid,
             value : message.value,
-            voter_name
+            voter_name,
+            label,
         };
 
         update_vote(room_uuid, new_vote, database).await;

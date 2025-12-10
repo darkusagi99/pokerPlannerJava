@@ -69,6 +69,7 @@ pub async fn update_vote(
         // Search for existing vote by this user
         if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid == new_vote.voter_uuid) {
             v.value = new_vote.value;
+            v.label = new_vote.label;
         } else {
             room.votes.push(new_vote);
         }

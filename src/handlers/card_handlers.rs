@@ -38,3 +38,15 @@ pub fn init_cards() -> Vec<Card> {
 pub async fn get_cards(db: web::Data<DataBase>) -> HttpResponse {
     HttpResponse::Ok().json(db.cards.lock().await.clone())
 }
+
+
+// Return datastore cards
+pub async fn get_card_label(card_value : f32, db: &DataBase) -> String {
+
+    let store = db.cards.lock().await;
+    if let Some(card) = store.iter().find(|u| u.value == card_value).cloned() {
+        card.label.clone()
+    } else {
+        "".to_string()
+    }
+}

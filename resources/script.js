@@ -304,8 +304,6 @@
             chip.textContent = c && c.label ? String(c.label) : '?';
             chip.setAttribute('data-id', c && c.id ? String(c.id) : '');
             const value = typeof c?.value === 'number' ? c.value : NaN;
-            const isSpecial = typeof value === 'number' && value < 0;
-            chip.dataset.special = String(isSpecial);
             chip.addEventListener('click', async () => {
                 await sendVote(value, chip);
             });
@@ -399,7 +397,7 @@
 
             const cardEl = document.createElement('div');
             cardEl.className = 'card-chip';
-            const label = formatCardValue(typeof vt?.value === 'number' ? vt.value : NaN);
+            const label = vt.label;
             cardEl.textContent = visible ? label : '***';
 
             row.appendChild(nameEl);

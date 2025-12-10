@@ -5,6 +5,7 @@ use uuid::Uuid;
 pub struct Vote {
     pub voter_uuid: Uuid,
     pub value: f32,
+    pub label: String,
     pub voter_name: String
 }
 
