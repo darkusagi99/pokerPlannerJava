@@ -9,12 +9,6 @@ pub struct Vote {
 }
 
 #[derive(Deserialize)]
-pub struct NewVote {
-    pub voter_uuid: String,
-    pub value: f32,
-}
-
-#[derive(Deserialize)]
 pub struct WsMessage {
     pub voter_uuid: String,
     pub value: f32,

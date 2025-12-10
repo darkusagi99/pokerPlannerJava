@@ -1,16 +1,17 @@
 use actix::{prelude::*, Actor, ActorContext, Addr, AsyncContext, Handler, Message, StreamHandler};
 use actix_web::{web, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
-use serde_json::{json, Value};
+use serde_json::json;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 use crate::datastore::datastore::DataBase;
+use crate::handlers::room_handlers::{clear_votes, toggle_visibility, update_vote};
+use crate::handlers::user_handlers::get_username;
 use crate::objects::room::Room;
+use crate::objects::vote::{Vote, WsMessage};
 use crate::objects::ws::RoomWs;
 use tokio::sync::broadcast;
-use crate::handlers::room_handlers::{clear_votes_ws, toggle_visibility_ws, update_vote_ws};
-use crate::objects::vote::{NewVote, WsMessage};
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -135,20 +136,24 @@ pub async fn update_room_contents(ws_message: String, room_uuid: Uuid, database:
 
     if !message.voter_uuid.is_empty() {
         // Message not empty, it's a vote to process
-        let new_vote : NewVote = NewVote {
-            voter_uuid : message.voter_uuid,
+        let voter_uuid : Uuid = Uuid::parse_str(&*message.voter_uuid).unwrap();
+        let voter_name = get_username(voter_uuid, &database).await;
+
+        let new_vote : Vote = Vote {
+            voter_uuid,
             value : message.value,
+            voter_name
         };
 
-        update_vote_ws(room_uuid, new_vote, database).await;
+        update_vote(room_uuid, new_vote, database).await;
 
     } else if message.visibility_toggle {
         // Case of visibility toggle
-        toggle_visibility_ws(room_uuid, database).await;
+        toggle_visibility(room_uuid, database).await;
 
     } else if message.clear_all {
         // Case of clearing all messages
-        clear_votes_ws(room_uuid, database).await;
+        clear_votes(room_uuid, database).await;
     }
 
 }
