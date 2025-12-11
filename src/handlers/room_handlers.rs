@@ -93,7 +93,6 @@ pub async fn toggle_visibility(room_id: Uuid, db: DataBase) -> () {
 pub async fn clear_votes(room_id: Uuid, db: DataBase) -> () {
     let mut rooms = db.room_store.lock().await;
     if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
-        let cleared = room.votes.len();
         room.votes.clear();
         // Notify clients
         let _ = publish_room_refresh(&db, room_id, room).await;

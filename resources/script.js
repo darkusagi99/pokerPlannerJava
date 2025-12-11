@@ -59,11 +59,33 @@
             changeBtn.type = 'button';
             changeBtn.textContent = 'Disconnect';
             changeBtn.addEventListener('click', () => {
-                clearUser();
+                disconnectUser();
                 renderUserBar();
             });
             userBar.appendChild(span);
             userBar.appendChild(changeBtn);
+        }
+    }
+
+    async function checkLogin() {
+
+        let user = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+
+        const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`);
+
+        const text = await res.text();
+        let data = null;
+        try {
+            data = text ? JSON.parse(text) : null;
+        } catch (_) {
+        }
+
+        if (res.status === 200 && data && data.id) {
+            if(user.name !== data.name) {
+                connectUser(user.name);
+            }
+        } else {
+            connectUser(user.name);
         }
     }
 
@@ -95,23 +117,8 @@
                 return;
             }
             if (res.status === 409) {
-                // User exists: fetch users list and select by name
-                const ures = await fetch('/api/users');
-                const utext = await ures.text();
-                let users = null;
-                try {
-                    users = utext ? JSON.parse(utext) : null;
-                } catch (_) {
-                }
-                const found = Array.isArray(users) ? users.find(u => u && u.name === name) : null;
-                if (found && found.id) {
-                    setUser({id: found.id, name: found.name || name});
-                    renderUserBar();
-                    await loadRooms();
-                    return;
-                }
                 statusEl.style.color = '#ef4444';
-                statusEl.textContent = 'User already exists but could not retrieve it';
+                statusEl.textContent = 'User already exists - Choose another name';
             } else {
                 statusEl.style.color = '#ef4444';
                 statusEl.textContent = (data && data.error) ? data.error : 'Login failed';
@@ -122,15 +129,70 @@
         }
     }
 
-    function fetchWithUser(url, init = {}) {
-        const u = getUser();
-        const headers = new Headers(init.headers || {});
-        if (u && u.id) {
-            headers.set('X-User-Id', String(u.id));
-            headers.set('X-User-Name', String(u.name || ''));
+    async function connectUser(name) {
+        msg.style.color = '';
+        msg.textContent = '';
+        if (!name) {
+            msg.style.color = '#ef4444';
+            msg.textContent = 'Please enter your name';
+            return;
         }
-        return fetch(url, {...init, headers});
+        try {
+            const res = await fetch('/api/users', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(name)
+            });
+            const text = await res.text();
+            let data = null;
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
+            if (res.status === 201 && data && data.id) {
+                setUser({id: data.id, name: data.name || name});
+                return;
+            }
+            if (res.status === 409) {
+                msg.style.color = '#ef4444';
+                msg.textContent = 'User already exists';
+            } else {
+                msg.style.color = '#ef4444';
+                msg.textContent = (data && data.error) ? data.error : 'Login failed';
+            }
+        } catch (e) {
+            msg.style.color = '#ef4444';
+            msg.textContent = 'Network error during login';
+        }
     }
+
+    async function disconnectUser() {
+        msg.style.color = '';
+        msg.textContent = '';
+        let user = getUser();
+        try {
+            const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`, {
+                method: 'DELETE',
+                headers: {'Content-Type': 'application/json'}
+            });
+            const text = await res.text();
+            let data = null;
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch (_) {
+            }
+            if (res.status === 200) {
+                clearUser();
+            } else {
+                msg.style.color = '#ef4444';
+                msg.textContent = (data && data.error) ? data.error : 'Logout failed';
+            }
+        } catch (e) {
+            msg.style.color = '#ef4444';
+            msg.textContent = 'Network error during login';
+        }
+    }
+
 
     function renderRooms(rooms) {
         if(!list) {return;}
@@ -200,7 +262,7 @@
         msg.style.color = '';
         msg.textContent = 'Loading rooms…';
         try {
-            const res = await fetchWithUser('/api/room');
+            const res = await fetch('/api/room');
             const text = await res.text();
             let data = null;
             try {
@@ -232,7 +294,7 @@
         }
         createRoomBtn.disabled = true;
         try {
-            const res = await fetchWithUser('/api/room', {
+            const res = await fetch('/api/room', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(name)
@@ -315,7 +377,7 @@
         cardsMsg.style.color = '';
         cardsMsg.textContent = 'Loading cards…';
         try {
-            const res = await fetchWithUser('/api/cards');
+            const res = await fetch('/api/cards');
             const text = await res.text();
             let data = null;
             try {
@@ -521,6 +583,7 @@
     }
 
     // "Main" method to load all elements and show login messages
+    await checkLogin();
     if (getUser()) {
         await Promise.all([loadRooms(), loadCards(), loadVotes()]);
         setupWs();

@@ -1,8 +1,5 @@
 Next steps TODO :
-- Fix application display
-- Code cleaning
-    - Rust handlers
-    - CSS
-    - HTML files
-    - Javascript
-- Display cleaning
+- HTML / Javascript cleaning
+- CSS Cleaning
+- Make Dockerfile work properly
+- Add a macro / limit code repetition

@@ -173,7 +173,6 @@ pub async fn ws_room(req: HttpRequest, stream: web::Payload, path: web::Path<Uui
 
 // Helper to publish a refresh message for a room
 pub async fn publish_room_refresh(db: &DataBase, room_id: Uuid, room: &mut Room) {
-    use serde_json::json;
     let votes = room.votes.clone();
     let visible = room.visible.clone();
 
