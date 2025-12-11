@@ -1,9 +1,5 @@
-html,body{margin:5px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:#0f172a;color:#e2e8f0}
-.wrap{min-height:100%;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#e2e8f0}
-.card{padding:2rem 2.5rem;border-radius:12px;background:#111827;border:1px solid #334155;box-shadow:0 10px 25px rgba(0,0,0,.35)}
+html,body{margin:5px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:#0f172a;color:#e2e8f0;font-size: 1.15em}
 h1{text-align: left}
-.muted{opacity:.8}
-code{background:#0b1220;color:#93c5fd;padding:2px 6px;border-radius:6px}
 a{color:#e2e8f0; text-decoration: none;}
 .headerbar{display: flex; flex-direction: row}
 .userbar{margin-left: auto; align-self: center}
@@ -26,21 +22,14 @@ ul{ list-style-type: none; }
 /* Center the room list block while keeping list items left-aligned */
 #roomList{display:inline-block; text-align:left}
 /* Second part of styles */
-.container{max-width:800px;margin:0 auto;padding:1.25rem}
 ul{padding-left:1.25rem}
-.header{display:flex;align-items:center;gap:.75rem}
-.pill{border:1px solid #334155;border-radius:999px;padding:.25rem .5rem;background:#111827}
 /* Cards presentation */
 .cards-wrap{margin:1rem 0}
 .cards-grid{display:flex;flex-wrap:wrap;gap:.5rem;justify-content: center}
 .card-chip{display:inline-flex;align-items:center;justify-content:center;padding:.5rem .75rem;border:1px solid #334155;border-radius:.5rem;background:#ffffff;color:#0b1220;min-width:4rem;min-height:6rem;font-size:x-large}
-.card-chip[data-special="true"]{opacity:.9}
-.cards-msg{margin:.25rem 0}
 .is-selected{border-color: red; border-width: thick}
 /* Votes presentation */
 .votes-wrap{margin:1.25rem 0}
 .votes-actions{margin:.5rem 0; display:flex; gap:.5rem; align-items:center;justify-content: center}
 .votes-row{display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;border:1px solid #334155;border-radius:.5rem;background:#0b1220;margin:.35rem 0}
 .votes-name{font-weight:500}
-.votes-card{background:#111827;border:1px solid #334155;border-radius:.5rem;padding:.25rem .5rem;min-width:3rem;text-align:center}
-.votes-msg{margin:.25rem 0}

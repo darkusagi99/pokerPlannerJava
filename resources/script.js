@@ -9,7 +9,6 @@
     const votesList = document.getElementById('votesList');
     const clearVotesBtn = document.getElementById('clearVotesBtn');
     const toggleValuesBtn = document.getElementById('toggleValuesBtn');
-    const wsStatusEl = document.getElementById('wsStatus');
 
     const LS_KEY = 'username';
 
@@ -506,7 +505,7 @@
             console.log('[WS] connecting to', url, 'at', new Date().toISOString());
             setWsStatus('WS: connecting…');
             __pp_ws = new WebSocket(url);
-            __pp_ws.onopen = () => {
+            __pp_ws.onopen = (ev) => {
                 __pp_ws_retry = 0;
                 console.log('[WS] open', new Date().toISOString());
                 setWsStatus('WS: connected');
