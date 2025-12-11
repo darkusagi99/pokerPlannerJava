@@ -58,8 +58,8 @@
             const changeBtn = document.createElement('button');
             changeBtn.type = 'button';
             changeBtn.textContent = 'Disconnect';
-            changeBtn.addEventListener('click', () => {
-                disconnectUser();
+            changeBtn.addEventListener('click', async () => {
+                await disconnectUser();
                 renderUserBar();
             });
             userBar.appendChild(span);
@@ -374,6 +374,7 @@
     }
 
     async function loadCards() {
+        if(!cardsGrid) {return;}
         cardsMsg.style.color = '';
         cardsMsg.textContent = 'Loading cards…';
         try {
