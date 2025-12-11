@@ -403,14 +403,6 @@
         }
     }
 
-    function formatCardValue(v) {
-        if (typeof v !== 'number' || isNaN(v)) return '?';
-        if (v < 0) return '?';
-        if (Math.abs(v - 0.5) < 1e-6) return '1/2';
-        if (Math.abs(v - Math.round(v)) < 1e-6) return String(Math.round(v));
-        return String(v);
-    }
-
     function renderVotes(votes, visible) {
         votesList.innerHTML = '';
         if (!Array.isArray(votes) || votes.length === 0) {
@@ -494,10 +486,8 @@
     // Shared WebSocket connection with simple reconnect/backoff
     let __pp_ws = null;
     let __pp_ws_retry = 0;
-    function setWsStatus(text, color=''){
-        if (!wsStatusEl) return;
-        wsStatusEl.textContent = text;
-        wsStatusEl.style.color = color || '';
+    function setWsStatus(text){
+        console.log(text);
     }
     function setupWs() {
         const roomId = getRoomIdFromPath();
@@ -519,7 +509,7 @@
             __pp_ws.onopen = () => {
                 __pp_ws_retry = 0;
                 console.log('[WS] open', new Date().toISOString());
-                setWsStatus('WS: connected', '#22c55e');
+                setWsStatus('WS: connected');
             };
             __pp_ws.onmessage = async (ev) => {
                 try { console.log('[WS] message', ev.data); } catch (_) {}
@@ -528,12 +518,12 @@
             __pp_ws.onclose = (ev) => {
                 const delay = Math.min(1000 * Math.pow(2, __pp_ws_retry++), 10000);
                 console.warn('[WS] close', { code: ev.code, reason: ev.reason, wasClean: ev.wasClean, retryInMs: delay });
-                setWsStatus(`WS: closed — retrying in ${delay}ms`, '#f59e0b');
+                setWsStatus(`WS: closed — retrying in ${delay}ms`);
                 setTimeout(connect, delay);
             };
             __pp_ws.onerror = (err) => {
                 console.error('[WS] error', err);
-                setWsStatus('WS: error — reconnecting…', '#ef4444');
+                setWsStatus('WS: error — reconnecting…');
                 try { __pp_ws.close(); } catch (_) {}
             };
         }
