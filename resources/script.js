@@ -6,12 +6,9 @@
     const userBar = document.getElementById('userBar');
 
     const cardsGrid = document.getElementById('cardsGrid');
-    const cardsMsg = document.getElementById('cardsMsg');
     const votesList = document.getElementById('votesList');
-    const votesMsg = document.getElementById('votesMsg');
     const clearVotesBtn = document.getElementById('clearVotesBtn');
     const toggleValuesBtn = document.getElementById('toggleValuesBtn');
-    const votesActionMsg = document.getElementById('votesActionMsg');
     const wsStatusEl = document.getElementById('wsStatus');
 
     const LS_KEY = 'username';
@@ -89,13 +86,11 @@
         }
     }
 
-    async function doLogin(nameInput, statusEl) {
+    async function doLogin(nameInput) {
         const name = (nameInput.value || '').trim();
-        statusEl.style.color = '';
-        statusEl.textContent = '';
+        clearMessage();
         if (!name) {
-            statusEl.style.color = '#ef4444';
-            statusEl.textContent = 'Please enter your name';
+            printMessage('Please enter your name', '#ef4444');
             return;
         }
         try {
@@ -117,24 +112,31 @@
                 return;
             }
             if (res.status === 409) {
-                statusEl.style.color = '#ef4444';
-                statusEl.textContent = 'User already exists - Choose another name';
+                printMessage('User already exists - Choose another name', '#ef4444');
             } else {
+                printMessage('Login failed', '#ef4444');
                 statusEl.style.color = '#ef4444';
                 statusEl.textContent = (data && data.error) ? data.error : 'Login failed';
             }
         } catch (e) {
-            statusEl.style.color = '#ef4444';
-            statusEl.textContent = 'Network error during login';
+            printMessage('Network error during login', '#ef4444');
         }
     }
 
-    async function connectUser(name) {
+    function printMessage(text, color) {
+        msg.style.color = color;
+        msg.textContent = text;
+    }
+
+    function clearMessage() {
         msg.style.color = '';
         msg.textContent = '';
+    }
+
+    async function connectUser(name) {
+        clearMessage();
         if (!name) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Please enter your name';
+            printMessage('Please enter your name', '#ef4444');
             return;
         }
         try {
@@ -154,42 +156,30 @@
                 return;
             }
             if (res.status === 409) {
-                msg.style.color = '#ef4444';
-                msg.textContent = 'User already exists';
+                printMessage('User already exists', '#ef4444');
             } else {
-                msg.style.color = '#ef4444';
-                msg.textContent = (data && data.error) ? data.error : 'Login failed';
+                printMessage('Login failed', '#ef4444');
             }
         } catch (e) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Network error during login';
+            printMessage('Network error during login', '#ef4444');
         }
     }
 
     async function disconnectUser() {
-        msg.style.color = '';
-        msg.textContent = '';
+        clearMessage();
         let user = getUser();
         try {
             const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`, {
                 method: 'DELETE',
                 headers: {'Content-Type': 'application/json'}
             });
-            const text = await res.text();
-            let data = null;
-            try {
-                data = text ? JSON.parse(text) : null;
-            } catch (_) {
-            }
             if (res.status === 200) {
                 clearUser();
             } else {
-                msg.style.color = '#ef4444';
-                msg.textContent = (data && data.error) ? data.error : 'Logout failed';
+                printMessage('Logout failed', '#ef4444');
             }
         } catch (e) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Network error during login';
+            printMessage('Network error during login', '#ef4444');
         }
     }
 
@@ -199,11 +189,12 @@
         // Clear current list
         list.innerHTML = '';
         if (!Array.isArray(rooms) || rooms.length === 0) {
-            msg.style.color = '';
-            msg.textContent = 'No rooms yet. Create the first one!';
+            printMessage('No rooms yet. Create the first one!', '');
             return;
         }
-        msg.textContent = '';
+
+        clearMessage();
+
         for (const r of rooms) {
             const li = document.createElement('li');
             const div = document.createElement('div');
@@ -259,8 +250,7 @@
 
     async function loadRooms() {
         if(!list) {return;}
-        msg.style.color = '';
-        msg.textContent = 'Loading rooms…';
+        printMessage('Loading rooms…', '');
         try {
             const res = await fetch('/api/room');
             const text = await res.text();
@@ -272,24 +262,21 @@
             if (res.ok) {
                 renderRooms(data || []);
             } else {
-                msg.style.color = '#ef4444';
-                const err = data && data.error ? data.error : `Failed to load rooms (status ${res.status})`;
-                msg.textContent = err;
+                printMessage(`Failed to load rooms (status ${res.status})`, '#ef4444');
                 list.innerHTML = '';
             }
         } catch (e) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Network error while loading rooms';
+            printMessage('Network error while loading rooms', '#ef4444');
             list.innerHTML = '';
         }
     }
 
     async function createRoom() {
-        msg.textContent = '';
+        clearMessage();
+
         const name = (input.value || '').trim();
         if (!name) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Please enter a room name';
+            printMessage('Please enter a room name', '#ef4444');
             return;
         }
         createRoomBtn.disabled = true;
@@ -307,22 +294,18 @@
             }
 
             if (res.status === 201) {
-                msg.style.color = '#22c55e';
-                msg.textContent = 'Room created' + (data && data.name ? `: ${data.name}` : '');
+                let textContent = 'Room created' + (data && data.name ? `: ${data.name}` : '');
+                printMessage(textContent, '#22c55e');
                 input.value = '';
                 // Refresh room list
                 loadRooms();
             } else if (res.status === 409) {
-                msg.style.color = '#ef4444';
-                const err = data && data.error ? data.error : 'Room already exists';
-                msg.textContent = err;
+                printMessage('Room already exists', '#ef4444');
             } else {
-                msg.style.color = '#ef4444';
-                msg.textContent = 'Failed to create room' + (data && data.error ? `: ${data.error}` : '');
+                printMessage('Failed to create room', '#ef4444');
             }
         } catch (e) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Network error while creating room';
+            printMessage('Network error while creating rooms', '#ef4444');
         } finally {
             createRoomBtn.disabled = false;
         }
@@ -354,11 +337,11 @@
     function renderCards(cards) {
         cardsGrid.innerHTML = '';
         if (!Array.isArray(cards) || cards.length === 0) {
-            cardsMsg.style.color = '';
-            cardsMsg.textContent = 'No cards available.';
+            printMessage('No cards available.', '');
             return;
         }
-        cardsMsg.textContent = '';
+        clearMessage();
+
         for (const c of cards) {
             const chip = document.createElement('button');
             chip.type = 'button';
@@ -375,8 +358,7 @@
 
     async function loadCards() {
         if(!cardsGrid) {return;}
-        cardsMsg.style.color = '';
-        cardsMsg.textContent = 'Loading cards…';
+        printMessage('Loading cards…', '');
         try {
             const res = await fetch('/api/cards');
             const text = await res.text();
@@ -388,14 +370,11 @@
             if (res.ok) {
                 renderCards(data || []);
             } else {
-                cardsMsg.style.color = '#ef4444';
-                const err = data && data.error ? data.error : `Failed to load cards (status ${res.status})`;
-                cardsMsg.textContent = err;
+                printMessage(`Failed to load cards (status ${res.status})`, '#ef4444');
                 cardsGrid.innerHTML = '';
             }
         } catch (e) {
-            cardsMsg.style.color = '#ef4444';
-            cardsMsg.textContent = 'Network error while loading cards';
+            printMessage('Network error while loading cards', '#ef4444');
             cardsGrid.innerHTML = '';
         }
     }
@@ -403,14 +382,7 @@
     async function sendVote(value, chipEl) {
         const user = getUser();
         if (!user || !user.id) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Please login before voting.';
-            return;
-        }
-        const roomId = getRoomIdFromPath();
-        if (!roomId) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'No room id in URL. Open /room/{id}.';
+            printMessage('Please login before voting.', '#ef4444');
             return;
         }
 
@@ -425,8 +397,7 @@
             if (chipEl) chipEl.classList.add('is-selected');
 
         } catch (e) {
-            msg.style.color = '#ef4444';
-            msg.textContent = 'Network error while sending vote';
+            printMessage('Network error while sending vote', '#ef4444');
         } finally {
             chips.forEach(b => b.disabled = false);
         }
@@ -443,11 +414,12 @@
     function renderVotes(votes, visible) {
         votesList.innerHTML = '';
         if (!Array.isArray(votes) || votes.length === 0) {
-            votesMsg.style.color = '';
-            votesMsg.textContent = 'No votes yet.';
+            printMessage('No votes yet.', '');
             return;
         }
-        votesMsg.textContent = '';
+
+        clearMessage();
+
         for (const vt of votes) {
             const row = document.createElement('div');
             row.className = 'votes-row';
@@ -481,22 +453,15 @@
     }
 
     async function clearAllVotes() {
-        votesActionMsg.style.color = '';
-        votesActionMsg.textContent = '';
-        const roomId = getRoomIdFromPath();
-        if (!roomId) {
-            votesActionMsg.style.color = '#ef4444';
-            votesActionMsg.textContent = 'No room id in URL.';
-            return;
-        }
+        clearMessage();
+
         if (!confirm('Clear all votes for this room?')) return;
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
             __pp_ws.send(JSON.stringify({voter_uuid: "", value: Number(0), visibility_toggle:false, clear_all: true}));
         } catch (_) {
-            votesActionMsg.style.color = '#ef4444';
-            votesActionMsg.textContent = 'Network error while clearing votes';
+            printMessage('Network error while clearing votes', '#ef4444');
         } finally {
             clearVotesBtn.disabled = false;
             toggleValuesBtn.disabled = false;
@@ -504,21 +469,13 @@
     }
 
     async function toggleValues() {
-        votesActionMsg.style.color = '';
-        votesActionMsg.textContent = '';
-        const roomId = getRoomIdFromPath();
-        if (!roomId) {
-            votesActionMsg.style.color = '#ef4444';
-            votesActionMsg.textContent = 'No room id in URL.';
-            return;
-        }
+        clearMessage();
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
             __pp_ws.send(JSON.stringify({voter_uuid: "", value: Number(0), visibility_toggle:true, clear_all: false}));
         } catch (_) {
-            votesActionMsg.style.color = '#ef4444';
-            votesActionMsg.textContent = 'Network error while toggling display';
+            printMessage('Network error while toggling display', '#ef4444');
         } finally {
             clearVotesBtn.disabled = false;
             toggleValuesBtn.disabled = false;
@@ -589,9 +546,9 @@
         await Promise.all([loadRooms(), loadCards(), loadVotes()]);
         setupWs();
     } else {
-        if (msg) msg.textContent = 'Please login to view rooms';
-        if (cardsMsg) cardsMsg.textContent = 'Please login to view cards';
-        if (votesMsg) votesMsg.textContent = 'Please login to view votes';
+        if (msg) {
+            printMessage('Please Login', '');
+        }
         setWsStatus('WS: waiting for login');
     }
 })();
