@@ -6,6 +6,7 @@ use crate::objects::room::Room;
 pub(crate) use crate::objects::vote::Vote;
 use serde_json::json;
 use uuid::Uuid;
+use crate::{find_in_store, find_in_store_mut};
 
 pub async fn get_rooms(db: web::Data<DataBase>) -> HttpResponse {
     HttpResponse::Ok().json(db.room_store.lock().await.clone())
@@ -36,7 +37,10 @@ pub async fn create_room(name: web::Json<String>, db: web::Data<DataBase>) -> Ht
 pub async fn get_room(room_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
     let id = *room_id;
     let store = db.room_store.lock().await;
-    if let Some(room) = store.iter().find(|u| u.id == id).cloned() {
+    // Version Without macro
+    //if let Some(room) = store.iter().find(|u| u.id == id).cloned() {
+    // Same - With Macro
+    if let Some(room) = find_in_store!(store, id == id, cloned) {
         HttpResponse::Ok().json(room)
     } else {
         HttpResponse::NotFound().json(json!({ "error": "Room not found" }))
@@ -65,7 +69,7 @@ pub async fn update_vote(
 ) -> () {
 
     let mut rooms = db.room_store.lock().await;
-    if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
+    if let Some(room) = find_in_store_mut!(rooms, id == room_id) {
         // Search for existing vote by this user
         if let Some(v) = room.votes.iter_mut().find(|v| v.voter_uuid == new_vote.voter_uuid) {
             v.value = new_vote.value;
@@ -82,7 +86,7 @@ pub async fn update_vote(
 // Toggle vote visibility for a room (show/hide values)
 pub async fn toggle_visibility(room_id: Uuid, db: DataBase) -> () {
     let mut rooms = db.room_store.lock().await;
-    if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
+    if let Some(room) = find_in_store_mut!(rooms, id == room_id) {
         room.visible = !room.visible;
         // Notify clients
         let _ = publish_room_refresh(&db, room_id, room).await;
@@ -92,7 +96,7 @@ pub async fn toggle_visibility(room_id: Uuid, db: DataBase) -> () {
 // Clear all votes from a room
 pub async fn clear_votes(room_id: Uuid, db: DataBase) -> () {
     let mut rooms = db.room_store.lock().await;
-    if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
+    if let Some(room) = find_in_store_mut!(rooms, id == room_id) {
         room.votes.clear();
         // Notify clients
         let _ = publish_room_refresh(&db, room_id, room).await;

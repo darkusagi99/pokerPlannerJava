@@ -2,6 +2,7 @@ use actix_web::{web, HttpResponse};
 use crate::datastore::datastore::DataBase;
 use crate::objects::card::Card;
 use uuid::Uuid;
+use crate::find_in_store;
 
 pub fn init_cards() -> Vec<Card> {
 
@@ -44,7 +45,7 @@ pub async fn get_cards(db: web::Data<DataBase>) -> HttpResponse {
 pub async fn get_card_label(card_value : f32, db: &DataBase) -> String {
 
     let store = db.cards.lock().await;
-    if let Some(card) = store.iter().find(|u| u.value == card_value).cloned() {
+    if let Some(card) = find_in_store!(store, value == card_value, cloned) {
         card.label.clone()
     } else {
         "".to_string()

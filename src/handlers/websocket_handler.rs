@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 use crate::datastore::datastore::DataBase;
+use crate::find_in_store_mut;
 use crate::handlers::room_handlers::{clear_votes, toggle_visibility, update_vote};
 use crate::handlers::user_handlers::get_username;
 use crate::objects::room::Room;
@@ -79,7 +80,7 @@ impl Actor for RoomWs {
         // Publish an initial refresh when the WebSocket is opened so the new client gets the current room state
         actix::spawn(async move {
             let mut rooms = db_refresh.room_store.lock().await;
-            if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
+            if let Some(room) = find_in_store_mut!(rooms, id == room_id) {
                 let _ = publish_room_refresh(&db_refresh, room_id, room).await;
             }
         });

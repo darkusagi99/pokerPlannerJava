@@ -4,6 +4,7 @@ use uuid::Uuid;
 use serde_json::json;
 use crate::datastore::datastore::DataBase;
 use crate::objects::user::User;
+use crate::{find_in_store, find_in_store_mut};
 
 pub async fn create_user(name: web::Json<String>, db: web::Data<DataBase>) -> HttpResponse {
     let name = name.into_inner();
@@ -33,7 +34,7 @@ pub async fn get_users(db: web::Data<DataBase>) -> HttpResponse {
 pub async fn get_user(user_id: web::Path<Uuid>, db: web::Data<DataBase>) -> HttpResponse {
     let id = *user_id;
     let store = db.user_store.lock().await;
-    if let Some(user) = store.iter().find(|u| u.id == id).cloned() {
+    if let Some(user) = find_in_store!(store, id == id, cloned) {
         HttpResponse::Ok().json(user)
     } else {
         HttpResponse::NotFound().json(json!({ "error": "User not found" }))
@@ -42,7 +43,7 @@ pub async fn get_user(user_id: web::Path<Uuid>, db: web::Data<DataBase>) -> Http
 
 pub async fn get_username(user_id: Uuid, db: &DataBase) -> String {
     let store = db.user_store.lock().await;
-    if let Some(user) = store.iter().find(|u| u.id == user_id).cloned() {
+    if let Some(user) = find_in_store!(store, id == user_id, cloned) {
         user.name.clone()
     } else {
         "".to_string()
@@ -62,7 +63,7 @@ pub async fn update_user(user_id: web::Path<Uuid>, new_name: web::Json<String>, 
     }
 
     // Find the user by id and update in place
-    if let Some(user) = store.iter_mut().find(|u| u.id == id) {
+    if let Some(user) = find_in_store_mut!(store, id == id) {
         user.name = new_name;
         return HttpResponse::Ok().json(user.clone());
     }
