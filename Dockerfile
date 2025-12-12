@@ -1,8 +1,8 @@
 # Multi-stage Dockerfile for Poker Planner (Actix Web)
 
 # -------- Builder stage --------
-# Use Debian for building and produce a MUSL-linked binary compatible with Alpine runtime
-FROM rust:1-bookworm AS builder
+# Use latest stable Rust for building and produce a MUSL-linked binary compatible with Alpine runtime
+FROM rust:latest AS builder
 
 WORKDIR /app
 
