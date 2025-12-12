@@ -139,14 +139,14 @@ pub async fn update_room_contents(ws_message: String, room_uuid: Uuid, database:
 
     println!("[WS][room:{}] <- update_room_contents", room_uuid);
     // Parse the string of data into serde_json::Value.
-    let message: WsMessage = serde_json::from_str(&*ws_message).expect("Message should be valid json with fields voter_uuid, value, visibility, clear_all ");
+    let message: WsMessage = serde_json::from_str(ws_message.as_str()).expect("Message should be valid json with fields voter_uuid, value, visibility, clear_all ");
 
     // Access parts of the data by indexing with square brackets.
     println!("Message check {}, {}, {}, {}", message.voter_uuid, message.value, message.visibility_toggle, message.clear_all);
 
     if !message.voter_uuid.is_empty() {
         // Message not empty, it's a vote to process
-        let voter_uuid : Uuid = Uuid::parse_str(&*message.voter_uuid).unwrap();
+        let voter_uuid : Uuid = Uuid::parse_str(message.voter_uuid.as_str()).unwrap();
         let voter_name = get_username(voter_uuid, &database).await;
         let label = get_card_label(message.value, &database).await;
 
@@ -164,7 +164,8 @@ pub async fn update_room_contents(ws_message: String, room_uuid: Uuid, database:
         toggle_visibility(room_uuid, database).await;
 
     } else if message.clear_all {
-        // Case of clearing all messages
+        // Case of clearing all messages and toggle visibility
+        toggle_visibility(room_uuid, database.clone()).await;
         clear_votes(room_uuid, database).await;
     }
 

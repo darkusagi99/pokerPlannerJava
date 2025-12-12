@@ -66,6 +66,7 @@
     async function checkLogin() {
 
         let user = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+        if (!user) { return; }
 
         const res = await fetch(`/api/users/${encodeURIComponent(user.id)}`);
 
@@ -86,40 +87,11 @@
     }
 
     async function doLogin(nameInput) {
-        const name = (nameInput.value || '').trim();
         clearMessage();
-        if (!name) {
-            printMessage('Please enter your name', '#ef4444');
-            return;
-        }
-        try {
-            const res = await fetch('/api/users', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(name)
-            });
-            const text = await res.text();
-            let data = null;
-            try {
-                data = text ? JSON.parse(text) : null;
-            } catch (_) {
-            }
-            if (res.status === 201 && data && data.id) {
-                setUser({id: data.id, name: data.name || name});
-                renderUserBar();
-                await loadRooms();
-                return;
-            }
-            if (res.status === 409) {
-                printMessage('User already exists - Choose another name', '#ef4444');
-            } else {
-                printMessage('Login failed', '#ef4444');
-                statusEl.style.color = '#ef4444';
-                statusEl.textContent = (data && data.error) ? data.error : 'Login failed';
-            }
-        } catch (e) {
-            printMessage('Network error during login', '#ef4444');
-        }
+        const name = (nameInput.value || '').trim();
+        await connectUser(name);
+        renderUserBar();
+        await loadRooms();
     }
 
     function printMessage(text, color) {
@@ -133,7 +105,6 @@
     }
 
     async function connectUser(name) {
-        clearMessage();
         if (!name) {
             printMessage('Please enter your name', '#ef4444');
             return;
@@ -188,11 +159,8 @@
         // Clear current list
         list.innerHTML = '';
         if (!Array.isArray(rooms) || rooms.length === 0) {
-            printMessage('No rooms yet. Create the first one!', '');
             return;
         }
-
-        clearMessage();
 
         for (const r of rooms) {
             const li = document.createElement('li');
@@ -249,7 +217,6 @@
 
     async function loadRooms() {
         if(!list) {return;}
-        printMessage('Loading rooms…', '');
         try {
             const res = await fetch('/api/room');
             const text = await res.text();
@@ -318,9 +285,6 @@
             if (e.key === 'Enter') createRoom();
         });
     }
-    // Initial auth and load
-    renderUserBar();
-
 
     function getRoomIdFromPath() {
         try {
@@ -336,10 +300,8 @@
     function renderCards(cards) {
         cardsGrid.innerHTML = '';
         if (!Array.isArray(cards) || cards.length === 0) {
-            printMessage('No cards available.', '');
             return;
         }
-        clearMessage();
 
         for (const c of cards) {
             const chip = document.createElement('button');
@@ -357,7 +319,6 @@
 
     async function loadCards() {
         if(!cardsGrid) {return;}
-        printMessage('Loading cards…', '');
         try {
             const res = await fetch('/api/cards');
             const text = await res.text();
@@ -402,14 +363,19 @@
         }
     }
 
-    function renderVotes(votes, visible) {
+    function renderVotes(wsResponse) {
+        if (!wsResponse) { return }
+
+        let parsedResponse = JSON.parse(wsResponse);
+        let votes = parsedResponse.votes;
+        let visible = parsedResponse.visible;
+
         votesList.innerHTML = '';
         if (!Array.isArray(votes) || votes.length === 0) {
-            printMessage('No votes yet.', '');
+            const chips = Array.from(cardsGrid.querySelectorAll('button.card-chip'));
+            chips.forEach(b => b.classList.remove('is-selected'));
             return;
         }
-
-        clearMessage();
 
         for (const vt of votes) {
             const row = document.createElement('div');
@@ -432,19 +398,7 @@
         }
     }
 
-    async function loadVotes(votes) {
-        if (votes) {
-
-            let wsResponse = JSON.parse(votes);
-            let votesToDisplay = wsResponse.votes;
-            let visible = wsResponse.visible;
-
-            renderVotes(votesToDisplay, visible);
-        }
-    }
-
     async function clearAllVotes() {
-        clearMessage();
 
         if (!confirm('Clear all votes for this room?')) return;
         clearVotesBtn.disabled = true;
@@ -460,7 +414,6 @@
     }
 
     async function toggleValues() {
-        clearMessage();
         clearVotesBtn.disabled = true;
         toggleValuesBtn.disabled = true;
         try {
@@ -512,7 +465,7 @@
             };
             __pp_ws.onmessage = async (ev) => {
                 try { console.log('[WS] message', ev.data); } catch (_) {}
-                await loadVotes(ev.data);
+                await renderVotes(ev.data);
             };
             __pp_ws.onclose = (ev) => {
                 const delay = Math.min(1000 * Math.pow(2, __pp_ws_retry++), 10000);
@@ -532,7 +485,7 @@
     // "Main" method to load all elements and show login messages
     await checkLogin();
     if (getUser()) {
-        await Promise.all([loadRooms(), loadCards(), loadVotes()]);
+        await Promise.all([loadRooms(), loadCards()]);
         setupWs();
     } else {
         if (msg) {
