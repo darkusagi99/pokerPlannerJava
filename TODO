@@ -1,5 +1,4 @@
 Next steps TODO :
-- HTML / Javascript cleaning
-- Load votes during page refresh
+- Javascript cleaning
 - Make Dockerfile work properly
 - Add a macro / limit code repetition

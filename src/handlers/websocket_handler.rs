@@ -44,12 +44,13 @@ impl Actor for RoomWs {
         self.start_heartbeat(ctx);
 
         // Acquire or create a broadcast sender for the room, then subscribe
-        let db = self.db.clone();
+        let db_broadcast = self.db.clone();
+        let db_refresh = self.db.clone();
         let room_id = self.room_id;
         let addr: Addr<Self> = ctx.address();
         actix::spawn(async move {
             eprintln!("[WS][room:{}] Preparing broadcast receiver", room_id);
-            let mut map = db.room_broadcasts.lock().await;
+            let mut map = db_broadcast.room_broadcasts.lock().await;
             let sender = map.entry(room_id).or_insert_with(|| {
                 let (tx, _rx) = broadcast::channel::<String>(32);
                 tx
@@ -73,6 +74,14 @@ impl Actor for RoomWs {
                 }
             }
             eprintln!("[WS][room:{}] Broadcast receiver loop terminated", room_id);
+        });
+
+        // Publish an initial refresh when the WebSocket is opened so the new client gets the current room state
+        actix::spawn(async move {
+            let mut rooms = db_refresh.room_store.lock().await;
+            if let Some(room) = rooms.iter_mut().find(|r| r.id == room_id) {
+                let _ = publish_room_refresh(&db_refresh, room_id, room).await;
+            }
         });
     }
 }
