@@ -4,6 +4,7 @@
     const msg = document.getElementById('messageSpan');
     const list = document.getElementById('roomList');
     const userBar = document.getElementById('userBar');
+    const roomTitle = document.getElementById('room-title');
 
     const cardsGrid = document.getElementById('cardsGrid');
     const votesList = document.getElementById('votesList');
@@ -84,6 +85,13 @@
         } else {
             connectUser(user.name);
         }
+    }
+
+    // Update the room title <h1 id="room-title"> with the provided room name
+    function updateRoomTitle(name) {
+        if (!roomTitle) return;
+        const nm = (name || '').toString().trim();
+        roomTitle.textContent = nm ? nm : 'Room';
     }
 
     async function doLogin(nameInput) {
@@ -297,6 +305,24 @@
         return '';
     }
 
+    // Load room list and set the header title to the current room name (if on room page)
+    async function loadRoomTitle() {
+        const roomId = getRoomIdFromPath();
+        if (!roomId || !roomTitle) return;
+        try {
+            // Reuse existing endpoint that returns list of rooms, then find the current one
+            const res = await fetch(`/api/room/${encodeURIComponent(roomId)}`);
+            const text = await res.text();
+            let data = null;
+            try { data = text ? JSON.parse(text) : null; } catch (_) {}
+            if (res.ok && data && data.name) {
+                updateRoomTitle(String(data.name));
+            }
+        } catch (_) {
+            // Ignore title update on network errors; keep default
+        }
+    }
+
     function renderCards(cards) {
         cardsGrid.innerHTML = '';
         if (!Array.isArray(cards) || cards.length === 0) {
@@ -484,6 +510,7 @@
 
     // "Main" method to load all elements and show login messages
     await checkLogin();
+    await loadRoomTitle();
     if (getUser()) {
         await Promise.all([loadRooms(), loadCards()]);
         setupWs();
